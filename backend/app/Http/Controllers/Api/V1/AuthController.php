@@ -100,6 +100,7 @@ class AuthController extends Controller
 
         $user->forceFill([
             'password' => $request->validated('clave_nueva'),
+            'clave_inicial' => null,
             'debe_cambiar_clave' => false,
         ])->save();
 

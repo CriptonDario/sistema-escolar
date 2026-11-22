@@ -8,6 +8,7 @@ use App\Http\Controllers\Web\AlumnoController;
 use App\Http\Controllers\Web\ApoderadoController;
 use App\Http\Controllers\Web\AsignacionController;
 use App\Http\Controllers\Web\CarneController;
+use App\Http\Controllers\Web\ClavePendienteController;
 use App\Http\Controllers\Web\ComprobanteController;
 use App\Http\Controllers\Web\ComunicadoController;
 use App\Http\Controllers\Web\ConceptoPagoController;
@@ -153,6 +154,7 @@ Route::middleware(['auth', 'panel'])->group(function () {
         Route::post('apoderados/{apoderado}/hijos', [ApoderadoController::class, 'vincular'])->name('apoderados.hijos.store');
         Route::delete('apoderados/{apoderado}/hijos/{alumno}', [ApoderadoController::class, 'desvincular'])->name('apoderados.hijos.destroy');
         Route::post('apoderados/{apoderado}/restablecer-clave', [ApoderadoController::class, 'restablecerClave'])->name('apoderados.restablecer');
+        Route::get('claves-por-entregar', [ClavePendienteController::class, 'index'])->name('claves.pendientes');
 
         Route::resource('permisos', PermisoController::class)->only(['index', 'store', 'destroy']);
 

@@ -30,7 +30,8 @@
 @if ($sinActivar > 0 && $conContrasenaInicialDebil)
     <div class="alert alert-warning">
         <i class="bi bi-exclamation-triangle-fill"></i>
-        <strong>{{ $sinActivar }} cuenta(s) todavía usan la contraseña inicial "123456".</strong>
+        <strong>{{ $sinActivar }} cuenta(s) todavía usan la contraseña inicial compartida.</strong>
+        Deja <code>COLEGIO_CLAVE_INICIAL</code> vacía en el <code>.env</code> para que cada cuenta nueva nazca con su propia clave.
         Mientras no entren y creen la suya, cualquiera que conozca su usuario (el teléfono del apoderado o el correo) podría entrar antes que ellos.
         Pide a las familias y al personal que activen su cuenta cuanto antes.
     </div>

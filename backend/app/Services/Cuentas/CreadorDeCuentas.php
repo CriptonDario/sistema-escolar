@@ -13,8 +13,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Crea la cuenta de acceso de un alumno, un trabajador o un apoderado.
  *
- * Todas nacen con la contraseña inicial del colegio y marcadas para cambiarla
- * en el primer ingreso.
+ * Todas nacen con una contraseña inicial (propia de cada cuenta, ver
+ * ClaveInicial) y marcadas para cambiarla en el primer ingreso.
  */
 class CreadorDeCuentas
 {
@@ -28,14 +28,19 @@ class CreadorDeCuentas
             ]);
         }
 
-        return User::query()->create([
+        $clave = ClaveInicial::generar();
+
+        $user = User::query()->create([
             'nombre' => $nombre,
             'usuario' => $usuario,
-            'password' => config('colegio.clave_inicial'),
+            'password' => $clave,
             'rol' => $rol,
             'debe_cambiar_clave' => true,
             'activo' => true,
         ]);
+        $user->forceFill(['clave_inicial' => $clave])->save();
+
+        return $user;
     }
 
     /**
@@ -58,16 +63,24 @@ class CreadorDeCuentas
         return $user;
     }
 
-    /** Olvidó su contraseña: vuelve a la inicial y se cierran sus sesiones. */
-    public function restablecerClave(User $user): void
+    /**
+     * Olvidó su contraseña: recibe una clave inicial nueva (la devuelve, para
+     * mostrársela a secretaría) y se cierran sus sesiones.
+     */
+    public function restablecerClave(User $user): string
     {
+        $clave = ClaveInicial::generar();
+
         $user->forceFill([
-            'password' => config('colegio.clave_inicial'),
+            'password' => $clave,
+            'clave_inicial' => $clave,
             'debe_cambiar_clave' => true,
         ])->save();
 
         Sesiones::cerrarTodas($user);
         RegistroDeSeguridad::anotar('clave_restablecida', $user->usuario);
+
+        return $clave;
     }
 
     /** Da de baja a una persona: conserva su historial y le cierra el acceso. */

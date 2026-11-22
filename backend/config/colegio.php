@@ -15,9 +15,11 @@ return [
     // Carpeta "uploads" del sistema anterior: de ahí el importador copia las fotos.
     'anterior_fotos' => env('ANTERIOR_RUTA_FOTOS'),
 
-    // Contraseña con la que nace toda cuenta de alumno, personal o apoderado.
+    // Contraseña con la que nace una cuenta de alumno, personal o apoderado.
+    // Vacía (lo recomendado): cada cuenta recibe una clave propia al azar, que
+    // secretaría entrega impresa. Con un valor, todas nacen con ese mismo.
     // Quien entra con ella está obligado a cambiarla antes de usar el sistema.
-    'clave_inicial' => env('COLEGIO_CLAVE_INICIAL', '123456'),
+    'clave_inicial' => env('COLEGIO_CLAVE_INICIAL'),
 
     // Días que dura una sesión de la app antes de pedir login de nuevo.
     'dias_sesion_app' => (int) env('COLEGIO_DIAS_SESION_APP', 90),

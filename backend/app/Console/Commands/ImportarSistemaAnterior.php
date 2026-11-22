@@ -17,6 +17,7 @@ use App\Models\Nota;
 use App\Models\Personal;
 use App\Models\Seccion;
 use App\Models\User;
+use App\Services\Cuentas\ClaveInicial;
 use App\Support\FotoDePersona;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
@@ -91,7 +92,9 @@ class ImportarSistemaAnterior extends Command
             ]);
         });
 
-        $this->info('Importación terminada. Las cuentas usan la contraseña inicial: '.config('colegio.clave_inicial'));
+        $this->info(ClaveInicial::fija() !== null
+            ? 'Importación terminada. Las cuentas usan la contraseña inicial: '.ClaveInicial::fija()
+            : 'Importación terminada. Cada cuenta tiene su propia clave inicial: imprímelas desde el panel (Apoderados → Claves por entregar).');
 
         return self::SUCCESS;
     }
@@ -358,14 +361,19 @@ class ImportarSistemaAnterior extends Command
             return null;
         }
 
-        return User::query()->create([
+        $clave = ClaveInicial::generar();
+
+        $user = User::query()->create([
             'nombre' => $nombre,
             'usuario' => $correo,
-            'password' => config('colegio.clave_inicial'),
+            'password' => $clave,
             'rol' => $rol,
             'debe_cambiar_clave' => true,
             'activo' => $activo,
-        ])->id;
+        ]);
+        $user->forceFill(['clave_inicial' => $clave])->save();
+
+        return $user->id;
     }
 
     /**

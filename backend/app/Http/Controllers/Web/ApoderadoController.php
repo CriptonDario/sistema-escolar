@@ -41,7 +41,11 @@ class ApoderadoController extends Controller
     {
         $apoderado = $guardar->ejecutar($request->validated());
 
-        return back()->with('ok', "Cuenta creada para {$apoderado->nombres}. Entra a la app con su teléfono.");
+        $clave = $apoderado->user?->clave_inicial;
+
+        return back()->with('ok', $clave
+            ? "Cuenta creada para {$apoderado->nombres}. Entra a la app con su teléfono y la clave inicial {$clave}."
+            : "Cuenta creada para {$apoderado->nombres}. Entra a la app con su teléfono.");
     }
 
     public function update(GuardarApoderadoRequest $request, Apoderado $apoderado, GuardarApoderado $guardar): RedirectResponse
@@ -94,8 +98,8 @@ class ApoderadoController extends Controller
             return back()->with('error', 'El apoderado no tiene cuenta.');
         }
 
-        $cuentas->restablecerClave($apoderado->user);
+        $clave = $cuentas->restablecerClave($apoderado->user);
 
-        return back()->with('ok', 'Contraseña restablecida a la inicial. Se cerraron sus sesiones en la app.');
+        return back()->with('ok', "Contraseña restablecida. Entrégale esta clave inicial: {$clave}. Se cerraron sus sesiones en la app.");
     }
 }

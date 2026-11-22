@@ -6,9 +6,14 @@
 
 @section('contenido')
 <p class="text-muted">
-    Cuentas de padres, madres y apoderados para la app. Entran con su <strong>teléfono</strong> y la contraseña inicial
-    <strong>{{ config('colegio.clave_inicial') }}</strong>, que la app les obliga a cambiar. Reciben un mensaje cada vez que su hijo
-    ingresa, sale o tiene un permiso.
+    Cuentas de padres, madres y apoderados para la app. Entran con su <strong>teléfono</strong> y una clave inicial,
+    que la app les obliga a cambiar. Reciben un mensaje cada vez que su hijo ingresa, sale o tiene un permiso.
+</p>
+<p>
+    <a href="{{ route('claves.pendientes', ['rol' => 'apoderado']) }}" class="btn btn-outline-primary btn-sm" target="_blank">
+        <i class="bi bi-printer"></i> Imprimir claves por entregar
+    </a>
+    <span class="text-muted small ms-2">Cada cuenta nueva tiene su propia clave; entrégala en mano.</span>
 </p>
 
 @if ($sinApoderado > 0)
