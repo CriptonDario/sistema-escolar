@@ -12,6 +12,14 @@
 
 return [
 
+    // Datos de contacto que aparecen en la política de privacidad (/privacidad),
+    // a donde las familias escriben para pedir sus datos o eliminar su cuenta.
+    'contacto' => [
+        'correo' => env('COLEGIO_CONTACTO_CORREO'),
+        'telefono' => env('COLEGIO_CONTACTO_TELEFONO'),
+        'direccion' => env('COLEGIO_DIRECCION'),
+    ],
+
     // Carpeta "uploads" del sistema anterior: de ahí el importador copia las fotos.
     'anterior_fotos' => env('ANTERIOR_RUTA_FOTOS'),
 

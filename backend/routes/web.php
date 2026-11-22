@@ -53,6 +53,9 @@ Route::middleware('guest')->group(function () {
 
 Route::post('logout', [SesionController::class, 'cerrar'])->middleware('auth')->name('logout');
 
+// Política de privacidad: pública, la piden Play Store y App Store.
+Route::view('privacidad', 'legal.privacidad')->name('privacidad');
+
 // Adonde la pasarela devuelve al apoderado después de pagar la matrícula.
 Route::get('matricula/retorno', MatriculaRetornoController::class)->name('matricula.retorno');
 
