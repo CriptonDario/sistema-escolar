@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../nucleo/api.dart';
+import '../../nucleo/avisos.dart';
 import '../../nucleo/tema.dart';
 
 /// Registro de asistencia en la puerta: la cámara lee el QR del carné, o se
@@ -20,6 +21,8 @@ class PantallaEscaner extends StatefulWidget {
 
 class PantallaEscanerState extends State<PantallaEscaner> {
   final _codigo = TextEditingController();
+  // Sin cámara (pruebas) tampoco suena: no hay audio ni vibrador ahí.
+  late final _avisos = AvisosDePuerta(activo: widget.conCamara);
   Map<String, dynamic>? _resultado;
   String? _error;
   bool _enVuelo = false;
@@ -29,6 +32,7 @@ class PantallaEscanerState extends State<PantallaEscaner> {
   @override
   void dispose() {
     _codigo.dispose();
+    _avisos.cerrar();
     super.dispose();
   }
 
@@ -46,6 +50,7 @@ class PantallaEscanerState extends State<PantallaEscaner> {
 
     try {
       final datos = await widget.api.post('asistencia/marcar', {'codigo': limpio}) as Map<String, dynamic>;
+      _avisos.avisar(ResultadoMarca.desdeEvento(datos['evento'] as String?));
       if (mounted) {
         setState(() {
           _resultado = datos;
@@ -53,6 +58,7 @@ class PantallaEscanerState extends State<PantallaEscaner> {
         });
       }
     } on ErrorApi catch (error) {
+      _avisos.avisar(ResultadoMarca.error);
       if (mounted) {
         setState(() {
           _resultado = null;
@@ -75,7 +81,7 @@ class PantallaEscanerState extends State<PantallaEscaner> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _Resultado(resultado: _resultado, error: _error),
+        _Resultado(resultado: _resultado, error: _error, cabeceras: {if (widget.api.token != null) 'Authorization': 'Bearer ${widget.api.token}'}),
         const SizedBox(height: 16),
         if (widget.conCamara)
           ClipRRect(
@@ -115,14 +121,19 @@ class PantallaEscanerState extends State<PantallaEscaner> {
 }
 
 class _Resultado extends StatelessWidget {
-  const _Resultado({required this.resultado, required this.error});
+  const _Resultado({required this.resultado, required this.error, this.cabeceras = const {}});
 
   final Map<String, dynamic>? resultado;
   final String? error;
 
+  /// Para pedir la foto, que está protegida (lleva el token de la sesión).
+  final Map<String, String> cabeceras;
+
   @override
   Widget build(BuildContext context) {
     final (Color color, IconData icono, String titulo, String detalle) = _contenido();
+    final persona = error == null ? (resultado?['persona'] as Map<String, dynamic>?) : null;
+    final esPersona = persona != null && persona['tipo'] != 'visitante';
 
     return Semantics(
       liveRegion: true,
@@ -131,7 +142,10 @@ class _Resultado extends StatelessWidget {
         decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(16)),
         child: Column(
           children: [
-            Icon(icono, color: Colors.white, size: 40),
+            if (esPersona)
+              _FotoDePersona(nombre: persona['nombre'] as String? ?? '', foto: persona['foto'] as String?, cabeceras: cabeceras)
+            else
+              Icon(icono, color: Colors.white, size: 40),
             const SizedBox(height: 8),
             Text(
               titulo,
@@ -173,5 +187,77 @@ class _Resultado extends StatelessWidget {
       _ => (const Color(0xFF6C757D), Icons.info_outline),
     };
     return (color, icono, r['mensaje'] as String? ?? '', detalle);
+  }
+}
+
+/// La foto de quien marcó, grande, para comparar con la cara de quien trae el
+/// carné. Sin foto (o si no carga) van sus iniciales y el aviso "Sin foto",
+/// para que la pidan en secretaría.
+class _FotoDePersona extends StatelessWidget {
+  const _FotoDePersona({required this.nombre, required this.foto, required this.cabeceras});
+
+  final String nombre;
+  final String? foto;
+  final Map<String, String> cabeceras;
+
+  static const _ancho = 116.0;
+  static const _alto = 146.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final sinFoto = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: _ancho,
+          height: _alto - 26,
+          alignment: Alignment.center,
+          color: const Color(0x33FFFFFF),
+          child: Text(
+            _iniciales(nombre),
+            style: const TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w700),
+          ),
+        ),
+        Container(
+          width: _ancho,
+          height: 26,
+          alignment: Alignment.center,
+          color: const Color(0x55000000),
+          child: const Text(
+            'Sin foto',
+            style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    );
+
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.white, width: 3),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(9),
+        child: foto == null
+            ? sinFoto
+            : Image.network(
+                foto!,
+                headers: cabeceras,
+                width: _ancho,
+                height: _alto,
+                fit: BoxFit.cover,
+                semanticLabel: 'Foto de $nombre',
+                errorBuilder: (_, _, _) => sinFoto,
+              ),
+      ),
+    );
+  }
+
+  static String _iniciales(String nombre) {
+    final partes = nombre.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (partes.isEmpty) return '?';
+    final primera = partes.first[0];
+    final segunda = partes.length > 1 ? partes[1][0] : '';
+    return (primera + segunda).toUpperCase();
   }
 }

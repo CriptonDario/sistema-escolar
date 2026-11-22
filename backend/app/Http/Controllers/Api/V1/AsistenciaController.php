@@ -104,12 +104,17 @@ class AsistenciaController extends Controller
     {
         $esAlumno = $persona instanceof Alumno;
 
+        // Dirección protegida de la foto (la app la pide con su token), para que
+        // el portero compare la cara con quien trae el carné. Null si no tiene.
+        $foto = $persona->foto === null ? null
+            : route($esAlumno ? 'api.alumnos.foto' : 'api.personal.foto', $persona).'?v='.$persona->updated_at?->timestamp;
+
         return [
             'tipo' => $esAlumno ? 'alumno' : 'personal',
             'codigo' => $persona->codigo,
             'nombre' => $persona->nombreCompleto(),
             'detalle' => $esAlumno ? $persona->aula() : $persona->cargo,
-            'foto' => $persona->foto,
+            'foto' => $foto,
         ];
     }
 
