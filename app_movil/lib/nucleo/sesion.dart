@@ -22,7 +22,8 @@ class Sesion extends ChangeNotifier {
   late final ColaDeMarcas colaDeMarcas = ColaDeMarcas(api: api, almacen: almacen);
 
   Perfil? _perfil;
-  String _colegio = 'Mi colegio';
+  // El nombre real llega del servidor al entrar; antes (en el login) va este.
+  String _colegio = 'I.E.P. Rabí Olam';
   bool _lista = false;
 
   /// Ya se revisó si había una sesión guardada.
