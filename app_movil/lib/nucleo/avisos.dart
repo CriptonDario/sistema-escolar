@@ -13,6 +13,9 @@ enum ResultadoMarca {
   /// Ya estaba marcado: un pitido suave, sin vibrar.
   repetido('info.wav'),
 
+  /// Sin internet: quedó guardada para enviarse después. Pitido suave y vibración corta.
+  guardada('info.wav'),
+
   /// Código que no existe o error: tono grave, vibración fuerte.
   error('error.wav');
 
@@ -43,7 +46,7 @@ class AvisosDePuerta {
 
     try {
       switch (resultado) {
-        case ResultadoMarca.bien:
+        case ResultadoMarca.bien || ResultadoMarca.guardada:
           await HapticFeedback.lightImpact();
         case ResultadoMarca.tarde:
           await HapticFeedback.mediumImpact();

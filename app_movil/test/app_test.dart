@@ -390,7 +390,7 @@ void main() {
       await _abrirApp(tester, servidor);
       await _iniciarSesion(tester, usuario: 'porteria', clave: 'Guardia2026');
 
-      expect(find.text('Acerca el carné a la cámara'), findsOneWidget);
+      expect(find.text('Listo para marcar'), findsOneWidget);
 
       await tester.enterText(find.widgetWithText(TextField, 'Código del carné'), '2sb01 ');
       await tester.tap(find.text('Marcar'));

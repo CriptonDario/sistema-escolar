@@ -68,7 +68,7 @@ List<Seccion> seccionesPara(Sesion sesion, {bool conCamara = true}) {
       Seccion(
         titulo: 'Escanear',
         icono: Icons.qr_code_scanner,
-        pantalla: PantallaEscaner(api: api, conCamara: conCamara),
+        pantalla: PantallaEscaner(api: api, cola: sesion.colaDeMarcas, conCamara: conCamara),
         soloAlVerla: true,
       ),
       Seccion(

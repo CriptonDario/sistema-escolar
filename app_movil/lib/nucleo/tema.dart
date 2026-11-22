@@ -12,6 +12,15 @@ abstract final class Marca {
   static const exito = Color(0xFF16A34A);
   static const aviso = Color(0xFFE8A013);
   static const info = Color(0xFF0D6EFD);
+
+  // Fondos de la portería: cada resultado con su color, y ninguno igual al
+  // rojo del colegio (así un error no se confunde con el diseño normal).
+  static const tardeFondo = Color(0xFFC2620A);
+  static const neutro = Color(0xFF64748B);
+  static const espera = Color(0xFF475569);
+  static const errorFondo = Color(0xFF1F2937);
+  static const errorAcento = Color(0xFFF87171);
+  static const sinConexion = Color(0xFF4338CA);
 }
 
 ThemeData temaDelColegio() {
