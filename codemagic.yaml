@@ -1,0 +1,79 @@
+# Compilación en la nube con Codemagic (codemagic.io): genera la app de iPhone
+# sin tener una Mac y la sube a TestFlight / App Store. También puede generar
+# el paquete de Android.
+#
+# Antes del primer uso, en Codemagic (ver publicacion/GUIA-IOS-CODEMAGIC.md):
+#   1. Conectar este repositorio.
+#   2. Integración "App Store Connect" con una API key de Apple, con el nombre: Rabi Olam
+#   3. Grupo de variables "rabi_olam" con:
+#        API_URL = https://<servidor>/api/v1
+#      y, para Android: CM_KEYSTORE (el .jks en base64), CM_KEYSTORE_PASSWORD,
+#      CM_KEY_ALIAS (rabiolam), CM_KEY_PASSWORD.
+
+workflows:
+  ios-app-store:
+    name: iPhone → TestFlight / App Store
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    working_directory: app_movil
+    integrations:
+      app_store_connect: Rabi Olam
+    environment:
+      groups:
+        - rabi_olam
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: pe.edu.rabiolam.app
+    scripts:
+      - name: Dependencias
+        script: flutter pub get
+      - name: Pruebas
+        script: flutter test
+      - name: Perfiles de firma de Apple
+        script: xcode-project use-profiles
+      - name: Compilar la app de iPhone
+        script: |
+          case "$API_URL" in https://*) ;; *) echo "API_URL debe empezar con https://"; exit 1;; esac
+          flutter build ipa --release \
+            --build-number=$(TZ=America/Lima date +%y%m%d%H) \
+            --dart-define=API_URL=$API_URL \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  android-play-store:
+    name: Android → paquete para Play Store
+    max_build_duration: 45
+    instance_type: linux_x2
+    working_directory: app_movil
+    environment:
+      groups:
+        - rabi_olam
+      flutter: stable
+    scripts:
+      - name: Llave de firma
+        script: |
+          echo "$CM_KEYSTORE" | base64 --decode > /tmp/rabi-olam-subida.jks
+          cat > android/key.properties <<EOF
+          storeFile=/tmp/rabi-olam-subida.jks
+          storePassword=$CM_KEYSTORE_PASSWORD
+          keyAlias=$CM_KEY_ALIAS
+          keyPassword=$CM_KEY_PASSWORD
+          EOF
+      - name: Dependencias y pruebas
+        script: |
+          flutter pub get
+          flutter test
+      - name: Compilar el paquete (.aab)
+        script: |
+          case "$API_URL" in https://*) ;; *) echo "API_URL debe empezar con https://"; exit 1;; esac
+          flutter build appbundle --release --build-number=$(TZ=America/Lima date +%y%m%d%H) --dart-define=API_URL=$API_URL
+    artifacts:
+      - build/app/outputs/bundle/release/*.aab
