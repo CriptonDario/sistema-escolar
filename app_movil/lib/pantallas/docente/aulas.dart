@@ -6,6 +6,9 @@ import '../../nucleo/tema.dart';
 import 'notas.dart';
 import 'publicar.dart';
 
+/// El tema hace los botones de ancho completo; aquí van tres en una fila.
+final _botonCompacto = FilledButton.styleFrom(minimumSize: const Size(0, 44));
+
 /// Las aulas y materias que el colegio le asignó al docente este año.
 class PantallaAulas extends StatelessWidget {
   const PantallaAulas({super.key, required this.api});
@@ -40,6 +43,7 @@ class PantallaAulas extends StatelessWidget {
                         runSpacing: 8,
                         children: [
                           FilledButton.tonalIcon(
+                            style: _botonCompacto,
                             onPressed: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) => PantallaNotasDelAula(api: api, aula: aula),
@@ -49,6 +53,7 @@ class PantallaAulas extends StatelessWidget {
                             label: const Text('Notas'),
                           ),
                           FilledButton.tonalIcon(
+                            style: _botonCompacto,
                             onPressed: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) => PantallaPublicarTarea(api: api, aula: aula),
@@ -58,6 +63,7 @@ class PantallaAulas extends StatelessWidget {
                             label: const Text('Tarea'),
                           ),
                           FilledButton.tonalIcon(
+                            style: _botonCompacto,
                             onPressed: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) => PantallaRegistrarConducta(api: api, aula: aula),
