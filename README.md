@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Sistema Escolar
 
 Sistema para colegios de nivel inicial, primaria y secundaria, con secciones
@@ -47,23 +46,8 @@ sigue funcionando sin cambios mientras este se completa.
 | Matrícula en línea: el administrador la abre, el apoderado la pide desde la app o el portal y se confirma con el pago (en secretaría o en línea con Mercado Pago) | Hecho, con pruebas; falta probar el pago en línea con una cuenta real de Mercado Pago |
 | Carné tamaño DNI con foto para alumnos, docentes y trabajadores; impresión individual y en lote | Hecho, con pruebas |
 | Pases genéricos de visitante (VIS-01, VIS-02…): se entregan al ingresar y al escanearlos se marca la salida | Hecho, con pruebas |
-| App móvil Flutter (guardia y admin, apoderado, alumno, docente) | Hecho, con pruebas; falta probarla en un teléfono y el push |
-
----|---|
-| Cuentas y roles (admin, guardia, dirección, personal, alumno, apoderado) | Hecho, con pruebas |
-| Login único, sesión por token, bloqueo por intentos fallidos | Hecho, con pruebas |
-| Cambio obligatorio de la contraseña inicial | Hecho, con pruebas |
-| Grados por nivel y secciones A, B, C… configurables | Hecho, con pruebas |
-| Alumnos, personal y apoderados (con sus hijos) | Hecho, con pruebas |
-| Asistencia por código de carné, para alumnos y personal | Hecho, con pruebas |
-| Mensajes al apoderado (ingreso, tardanza, salida, permiso) | Hecho, con pruebas |
-| Permisos de alumnos | Hecho, con pruebas |
-| Notificaciones push (Firebase) | Hecho, probado contra un Firebase simulado |
-| WhatsApp (UltraMsg o Meta), Sofía y facturación electrónica SUNAT vía Nubefact, configurables | Hecho, probado contra servicios simulados; falta probar con las cuentas reales |
-| Panel web de administración | Pendiente |
-| Matrículas, notas, pagos, horarios, tareas, conducta, comunicados | Pendiente |
-| Importar los datos del sistema anterior (`colegio:importar-anterior`) | Hecho, con pruebas; falta ejecutarlo contra la base real |
-| App móvil Flutter (guardia y admin, apoderado, alumno, docente) | Hecho, con pruebas; falta probarla en un teléfono y el push |
+| App móvil Flutter (guardia y admin, apoderado, alumno, docente) | Hecho, con pruebas; probada en el emulador de Android (22/11/2026). Falta un teléfono real. **Los avisos push aún no están en la app**: el servidor los envía, pero la app todavía no incluye Firebase |
+| Clave inicial propia y al azar por cuenta, con hoja para imprimirlas | Hecho, con pruebas |
 
 ---
 
@@ -87,7 +71,7 @@ Por defecto usa SQLite (`database/database.sqlite`), sin instalar nada más.
 ### Pruebas
 
 ```bash
-php artisan test        # 196 pruebas
+php artisan test        # 202 pruebas
 ./vendor/bin/pint       # estilo de código
 ```
 
@@ -191,9 +175,18 @@ Base: `/api/v1`. Salvo el login, cada petición lleva
 
 ### Cuentas
 
-Las cuentas de alumnos, personal y apoderados nacen con la contraseña de
-`COLEGIO_CLAVE_INICIAL` y deben cambiarla en su primer ingreso. El apoderado
-entra con su teléfono; alumnos y personal, con su correo.
+Las cuentas de alumnos, personal y apoderados nacen con una **clave inicial
+propia de cada cuenta**, al azar y fácil de leer (por ejemplo `K7M4-Q2PX`), y
+deben cambiarla en su primer ingreso. El apoderado entra con su teléfono;
+alumnos y personal, con su correo.
+
+Secretaría entrega las claves impresas: panel → Apoderados → **Imprimir claves
+por entregar** (`/claves-por-entregar`), en tiras para recortar. Cada tira
+desaparece cuando su dueño crea su contraseña. Al restablecer una cuenta, el
+panel muestra la clave nueva.
+
+Si `COLEGIO_CLAVE_INICIAL` tiene un valor, todas nacen con ese mismo (modo
+antiguo, solo para pruebas y demostraciones).
 
 ---
 
@@ -237,7 +230,7 @@ Cuentas de demostración: `porteria` / `Guardia2026` (guardia),
 
 ```bash
 flutter analyze
-flutter test                                 # 18 pruebas con un servidor simulado
+flutter test                                 # 19 pruebas con un servidor simulado
 flutter test test/contrato_test.dart --dart-define=API_REAL=http://127.0.0.1:8000/api/v1
 ```
 
@@ -305,10 +298,11 @@ php artisan colegio:revisar-seguridad
 Marca con "CORREGIR" lo que dejaría expuesto al colegio (modo de pruebas
 encendido, sin https, cookies sin proteger).
 
-Riesgo conocido: las cuentas nuevas nacen con la misma contraseña inicial
-(`COLEGIO_CLAVE_INICIAL`). Hasta que cada persona entra y crea la suya, quien
-conozca su usuario podría entrar antes. La pantalla de Seguridad muestra cuántas
-cuentas siguen así.
+Cada cuenta nace con su propia clave inicial al azar, así que saber el usuario
+de alguien (por ejemplo, el teléfono de un apoderado que circula en el grupo
+del aula) ya no basta para entrar a su cuenta. La clave inicial se guarda
+cifrada y se borra en cuanto la persona crea la suya. La pantalla de Seguridad
+muestra cuántas cuentas siguen sin activar.
 
 ## Lo que solo puede hacer el colegio
 
@@ -329,7 +323,3 @@ El sistema está completo, pero estas cuatro cosas dependen de cuentas del coleg
 
 Pendiente técnico: el sistema se desarrolló y probó sobre SQLite; falta correr
 las pruebas una vez sobre MySQL, que es lo que se usa en producción.
-=======
-# sistema-escolar
-sistema de asistencia mediata QR  completo
->>>>>>> origin/main

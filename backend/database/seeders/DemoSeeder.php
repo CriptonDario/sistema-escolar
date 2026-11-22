@@ -42,6 +42,9 @@ class DemoSeeder extends Seeder
 
         $this->call(DatabaseSeeder::class);
 
+        // Las cuentas de demostración usan una clave conocida (las reales nacen con una al azar).
+        config(['colegio.clave_inicial' => config('colegio.clave_inicial') ?: '123456']);
+
         User::query()->firstOrCreate(['usuario' => 'porteria'], [
             'nombre' => 'Portería', 'password' => 'Guardia2026', 'rol' => Rol::Guardia,
         ]);
