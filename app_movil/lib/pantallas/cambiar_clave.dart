@@ -67,7 +67,7 @@ class _PantallaCambiarClaveState extends State<PantallaCambiarClave> {
           if (widget.obligatorio)
             TextButton(
               onPressed: widget.sesion.cerrar,
-              child: const Text('Salir', style: TextStyle(color: Colors.white)),
+              child: const Text('Salir', style: TextStyle(color: Marca.primario, fontWeight: FontWeight.w700)),
             ),
         ],
       ),

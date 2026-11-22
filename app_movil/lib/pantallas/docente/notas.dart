@@ -68,7 +68,7 @@ class _PantallaNotasDelAulaState extends State<PantallaNotasDelAula> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(widget.aula['materia'] as String, style: const TextStyle(fontWeight: FontWeight.w800)),
-            Text(widget.aula['aula'] as String, style: const TextStyle(fontSize: 12)),
+            Text(widget.aula['aula'] as String, style: const TextStyle(fontSize: 12, color: Marca.textoSuave)),
           ],
         ),
       ),

@@ -5,7 +5,7 @@ import 'nucleo/perfil.dart';
 import 'nucleo/sesion.dart';
 import 'nucleo/tema.dart';
 import 'pantallas/alumno/mas.dart';
-import 'pantallas/apoderado/hijos.dart';
+import 'pantallas/apoderado/inicio_apoderado.dart';
 import 'pantallas/apoderado/matricula.dart';
 import 'pantallas/apoderado/mensajes.dart';
 import 'pantallas/cambiar_clave.dart';
@@ -31,7 +31,7 @@ class AppColegio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Colegio',
+      title: 'Rabí Olam',
       debugShowCheckedModeBanner: false,
       theme: temaDelColegio(),
       home: ListenableBuilder(
@@ -83,15 +83,16 @@ List<Seccion> seccionesPara(Sesion sesion, {bool conCamara = true}) {
       ),
     ],
     Rol.apoderado => [
+      // Lo primero: cómo va el día de cada hijo. Tocar a uno abre su expediente.
+      Seccion(
+        titulo: 'Inicio',
+        icono: Icons.home_outlined,
+        pantalla: PantallaInicioApoderado(api: api, colegio: sesion.colegio, nombre: perfil.nombre),
+      ),
       Seccion(
         titulo: 'Mensajes',
         icono: Icons.mark_chat_unread_outlined,
         pantalla: PantallaMensajes(api: api),
-      ),
-      Seccion(
-        titulo: 'Mis hijos',
-        icono: Icons.family_restroom,
-        pantalla: PantallaHijos(api: api, colegio: sesion.colegio),
       ),
       Seccion(
         titulo: 'Matrícula',

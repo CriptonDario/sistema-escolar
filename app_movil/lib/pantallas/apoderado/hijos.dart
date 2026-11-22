@@ -7,6 +7,21 @@ import '../../nucleo/tema.dart';
 import '../carne.dart';
 import '../expediente/expediente.dart';
 
+/// Abre el expediente de un hijo (asistencia, carné, notas...). Lo usan el
+/// Inicio del apoderado y la lista de hijos.
+void abrirExpedienteDe(BuildContext context, {required Api api, required String colegio, required Map<String, dynamic> hijo}) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => PantallaExpediente(
+        api: api,
+        alumnoId: hijo['id'] as int,
+        nombre: '${hijo['nombres']} ${hijo['apellidos']}',
+        carne: PantallaHijos(api: api, colegio: colegio)._carneDe(hijo),
+      ),
+    ),
+  );
+}
+
 /// Los hijos del apoderado, con cómo va su día. Tocar a uno abre su expediente.
 class PantallaHijos extends StatelessWidget {
   const PantallaHijos({super.key, required this.api, required this.colegio});
