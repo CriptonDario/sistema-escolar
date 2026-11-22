@@ -191,10 +191,20 @@ class _Camara extends StatelessWidget {
               widthFactor: 0.62,
               child: AspectRatio(
                 aspectRatio: 1,
+                // Borde blanco con un filo oscuro alrededor: se ve sobre fondos claros y oscuros.
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 3),
-                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0x73000000), width: 1.5),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(1.5),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.95), width: 3),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
                   ),
                 ),
               ),
