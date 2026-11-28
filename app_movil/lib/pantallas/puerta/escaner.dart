@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../componentes/apoderados.dart';
 import '../../nucleo/api.dart';
 import '../../nucleo/tema.dart';
 
@@ -76,6 +77,11 @@ class PantallaEscanerState extends State<PantallaEscaner> {
       padding: const EdgeInsets.all(16),
       children: [
         _Resultado(resultado: _resultado, error: _error),
+        // Al marcar a un alumno, la puerta ve quién puede recogerlo.
+        if (_error == null && (_resultado?['persona'] as Map<String, dynamic>?)?['tipo'] == 'alumno') ...[
+          const SizedBox(height: 12),
+          QuienLoRecoge(apoderados: apoderadosDe(_resultado!['persona'] as Map<String, dynamic>)),
+        ],
         const SizedBox(height: 16),
         if (widget.conCamara)
           ClipRRect(

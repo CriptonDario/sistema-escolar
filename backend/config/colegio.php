@@ -19,6 +19,11 @@ return [
     // Quien entra con ella está obligado a cambiarla antes de usar el sistema.
     'clave_inicial' => env('COLEGIO_CLAVE_INICIAL', '123456'),
 
+    // Proxies de confianza (Cloudflare, el balanceador del hosting): "*" o sus
+    // IPs separadas por comas. Vacío = sin proxy. Sin esto, detrás de un proxy
+    // todos parecen venir de la misma IP y el sistema no sabe que hay https.
+    'proxies' => env('TRUSTED_PROXIES'),
+
     // Días que dura una sesión de la app antes de pedir login de nuevo.
     'dias_sesion_app' => (int) env('COLEGIO_DIAS_SESION_APP', 90),
 

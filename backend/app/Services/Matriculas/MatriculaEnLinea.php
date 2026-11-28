@@ -255,6 +255,16 @@ class MatriculaEnLinea
             return null;
         }
 
+        return $this->aplicarPagoExterno($idPago, $externo);
+    }
+
+    /**
+     * Aplica un pago ya consultado y aprobado en la pasarela.
+     *
+     * @param  array{aprobado: bool, referencia: string, monto: float}  $externo
+     */
+    public function aplicarPagoExterno(string $idPago, array $externo): ?SolicitudMatricula
+    {
         return DB::transaction(function () use ($externo, $idPago) {
             $solicitud = SolicitudMatricula::query()->where('referencia', $externo['referencia'])->lockForUpdate()->first();
 
@@ -270,14 +280,17 @@ class MatriculaEnLinea
                 return null;
             }
 
-            $pago = Pago::query()->create([
+            // Si ya se registró este pago (p. ej. el grado no tenía secciones y la
+            // pasarela reintenta el aviso), se reutiliza en vez de duplicarlo.
+            $pago = Pago::query()->firstOrCreate([
+                'metodo' => MetodoPago::EnLinea,
+                'numero_operacion' => $idPago,
+            ], [
                 'alumno_id' => $solicitud->alumno_id,
                 'concepto_id' => $concepto->id,
                 'anio' => $solicitud->anio,
                 'monto' => $externo['monto'],
                 'fecha' => today()->toDateString(),
-                'metodo' => MetodoPago::EnLinea,
-                'numero_operacion' => $idPago,
                 'observacion' => 'Pago en línea (Mercado Pago)',
             ]);
 

@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Alumno;
 use App\Models\Apoderado;
 use App\Services\Academico\Expediente;
+use App\Services\Pagos\ConfirmadorDePagos;
 use App\Services\Pagos\EstadoDeCuenta;
+use App\Services\Pagos\PensionesEnLinea;
 use App\Support\Mes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,7 +44,7 @@ class FamiliaController extends Controller
         return back()->with('ok', 'Mensajes marcados como leídos.');
     }
 
-    public function hijo(Request $request, Alumno $alumno, Expediente $expediente, EstadoDeCuenta $estado): View
+    public function hijo(Request $request, Alumno $alumno, Expediente $expediente, EstadoDeCuenta $estado, PensionesEnLinea $pensiones, ConfirmadorDePagos $confirmador): View
     {
         // Un apoderado solo ve a sus hijos, aunque cambie el número en la dirección.
         abort_unless($this->apoderado($request)->esResponsableDe($alumno->id), 403, 'No tienes acceso a ese alumno.');
@@ -63,7 +65,7 @@ class FamiliaController extends Controller
             'tareas' => ['tareas' => $expediente->tareas($alumno)],
             'horario' => ['dias' => $expediente->horario($alumno)],
             'conducta' => ['registros' => $expediente->conducta($alumno, $anio)],
-            'pagos' => $estado->de($alumno, $anio),
+            'pagos' => $this->pagos($request, $alumno, $anio, $estado, $pensiones, $confirmador),
             'comunicados' => ['comunicados' => $expediente->comunicados($alumno)],
         };
 
@@ -73,6 +75,34 @@ class FamiliaController extends Controller
             'ver' => $ver,
             'datos' => $datos,
         ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function pagos(Request $request, Alumno $alumno, int $anio, EstadoDeCuenta $estado, PensionesEnLinea $pensiones, ConfirmadorDePagos $confirmador): array
+    {
+        // Si viene de pagar en la pasarela, el pago ya se ve confirmado.
+        $confirmador->verificarPendientesDe($this->apoderado($request));
+
+        return $estado->de($alumno, $anio) + [
+            'pago_en_linea' => $pensiones->disponible(),
+            'monto_pension' => $pensiones->concepto()?->monto,
+        ];
+    }
+
+    /** Paga en línea los meses de pensión elegidos: lleva a la pasarela. */
+    public function pagarPensiones(Request $request, Alumno $alumno, PensionesEnLinea $pensiones): RedirectResponse
+    {
+        $apoderado = $this->apoderado($request);
+        abort_unless($apoderado->esResponsableDe($alumno->id), 403, 'No tienes acceso a ese alumno.');
+
+        $datos = $request->validate([
+            'meses' => ['required', 'array', 'min:1', 'max:12'],
+            'meses.*' => ['integer', 'between:1,12'],
+        ], ['meses.required' => 'Marca al menos un mes para pagar.']);
+
+        ['url' => $url] = $pensiones->iniciar($apoderado, $alumno, now()->year, $datos['meses']);
+
+        return redirect()->away($url);
     }
 
     private function apoderado(Request $request): Apoderado

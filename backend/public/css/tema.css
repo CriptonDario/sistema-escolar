@@ -235,3 +235,27 @@ h2 { font-weight: 800; letter-spacing: -.02em; color: #1c2430; }
 .grupo-menu[open] > summary .cuenta { display: none; }
 .grupo-menu > ul { padding: 0 0 .35rem; }
 .sidebar > ul:first-of-type { padding-bottom: .25rem; }
+
+
+/* ── Lista de alumnos por grados ───────────────────────────────────────── */
+.contador { transition: transform .12s ease, box-shadow .12s ease; }
+.contador:hover { transform: translateY(-2px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.08) !important; }
+.contador.activo { outline: 2px solid var(--col-primario); }
+.navegacion-aulas { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
+.navegacion-aulas .list-group-item.active { background-color: var(--col-primario); border-color: var(--col-primario); }
+.navegacion-aulas details.nivel { border-top: 1px solid var(--bs-border-color); }
+.navegacion-aulas summary { cursor: pointer; padding: .75rem 1rem; list-style: none; }
+.navegacion-aulas summary::-webkit-details-marker { display: none; }
+.navegacion-aulas summary::before { content: '\25B8'; margin-right: .5rem; color: var(--bs-secondary-color); transition: transform .15s; display: inline-block; }
+.navegacion-aulas details[open] > summary::before { transform: rotate(90deg); }
+.navegacion-aulas summary > span:first-child { margin-right: auto; }
+.navegacion-aulas .seccion { position: relative; min-width: 3.4rem; line-height: 1.1; }
+.navegacion-aulas .seccion .cantidad { display: block; font-size: .7rem; opacity: .75; }
+.navegacion-aulas .seccion .punto-alerta { position: absolute; top: 3px; right: 3px; }
+.punto-alerta { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--bs-danger); vertical-align: middle; }
+#resultados { transition: opacity .15s; }
+#resultados.cargando { opacity: .55; }
+#resultados .cargando-indicador { visibility: hidden; }
+#resultados.cargando .cargando-indicador { visibility: visible; }
+.tabla-alumnos tr.inactivo td { opacity: .6; }
+@media (max-width: 991.98px) { .navegacion-aulas { position: static; max-height: none; } }

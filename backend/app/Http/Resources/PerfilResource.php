@@ -42,8 +42,8 @@ class PerfilResource extends JsonResource
                 'detalle' => $alumno->aula(),
                 'dni' => $alumno->dni,
                 'foto' => $alumno->foto !== null ? route('api.alumnos.foto', $alumno).'?v='.$alumno->updated_at?->timestamp : null,
-                'apoderados' => $alumno->apoderados->pluck('nombres')->join(' - '),
-                'telefono' => $alumno->apoderados->first(fn ($apoderado) => filled($apoderado->telefono))?->telefono,
+                'apoderados' => $alumno->apoderadosEnTexto(),
+                'telefono' => $alumno->apoderadosParaMostrar()[0]['telefono'] ?? null,
             ];
         }
 

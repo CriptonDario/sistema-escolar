@@ -25,9 +25,8 @@ class AlumnoResource extends JsonResource
             'nivel' => $this->whenLoaded('seccion', fn () => $this->seccion?->grado->nivel->value),
             'usuario' => $this->whenLoaded('user', fn () => $this->user?->usuario),
             'parentesco' => $this->whenPivotLoaded('alumno_apoderado', fn () => $this->resource->getRelation('pivot')->getAttribute('parentesco')),
-            // Para el reverso del carné.
-            'apoderados' => $this->whenLoaded('apoderados', fn () => $this->apoderados
-                ->map(fn ($apoderado) => ['nombres' => $apoderado->nombres, 'telefono' => $apoderado->telefono])->values()),
+            // Padre, madre o apoderado de este alumno (también va en el reverso del carné).
+            'apoderados' => $this->whenLoaded('apoderados', fn () => $this->resource->apoderadosParaMostrar()),
             'hoy' => $this->whenLoaded('asistenciaDeHoy', fn () => $this->asistenciaDeHoy
                 ? new AsistenciaResource($this->asistenciaDeHoy)
                 : null),

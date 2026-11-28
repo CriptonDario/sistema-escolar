@@ -22,11 +22,19 @@ class ApoderadoController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        $filtros = $request->validate(['q' => ['nullable', 'string', 'max:60']]);
+        $filtros = $request->validate([
+            'q' => ['nullable', 'string', 'max:60'],
+            // Identificar a un padre por su celular exacto (acepta +51, espacios y guiones).
+            'telefono' => ['nullable', 'string', 'max:20'],
+            // Los padres o apoderados de un alumno.
+            'alumno_id' => ['nullable', 'integer'],
+        ]);
 
         $apoderados = Apoderado::query()
             ->with(['user', 'hijos'])
             ->when($filtros['q'] ?? null, fn ($q, $texto) => $q->buscar($texto))
+            ->when($filtros['telefono'] ?? null, fn ($q, $telefono) => $q->where('telefono', Apoderado::normalizarTelefono($telefono)))
+            ->when($filtros['alumno_id'] ?? null, fn ($q, $id) => $q->whereHas('hijos', fn ($h) => $h->whereKey($id)))
             ->orderBy('nombres')
             ->paginate(30);
 

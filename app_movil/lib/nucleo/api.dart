@@ -49,6 +49,10 @@ class Api {
     return _enviar('POST', ruta, cuerpo: cuerpo);
   }
 
+  Future<dynamic> delete(String ruta) {
+    return _enviar('DELETE', ruta);
+  }
+
   Future<dynamic> _enviar(String metodo, String ruta, {Map<String, String?> consulta = const {}, Map<String, dynamic>? cuerpo}) async {
     final limpia = <String, String>{
       for (final e in consulta.entries)
