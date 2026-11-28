@@ -49,6 +49,19 @@ class SeguridadTest extends TestCase
         $this->assertFalse($respuesta->headers->has('Content-Security-Policy'));
     }
 
+    public function test_cada_sesion_de_la_app_tiene_su_propio_tope(): void
+    {
+        $guardia = User::factory()->create(['usuario' => 'puerta', 'debe_cambiar_clave' => false]);
+        $tablet1 = $guardia->createToken('tablet 1')->plainTextToken;
+        $tablet2 = $guardia->createToken('tablet 2')->plainTextToken;
+
+        $this->withToken($tablet1)->getJson('/api/v1/perfil')->assertOk()->assertHeader('X-RateLimit-Limit', 240);
+        $this->withToken($tablet1)->getJson('/api/v1/perfil')->assertHeader('X-RateLimit-Remaining', 238);
+        $this->app['auth']->forgetGuards();
+        // La otra tablet de la misma cuenta empieza con su tope completo.
+        $this->withToken($tablet2)->getJson('/api/v1/perfil')->assertOk()->assertHeader('X-RateLimit-Remaining', 239);
+    }
+
     // ── Freno por dirección ──────────────────────────────────────────────────
 
     public function test_probar_una_contrasena_contra_muchas_cuentas_bloquea_esa_direccion(): void

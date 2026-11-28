@@ -93,10 +93,44 @@ class MercadoPago
             return null;
         }
 
+        // Solo cuenta un pago aprobado y en soles: los montos se comparan en soles.
+        $moneda = (string) ($respuesta->json('currency_id') ?? 'PEN');
+
         return [
-            'aprobado' => $respuesta->json('status') === 'approved',
+            'aprobado' => $respuesta->json('status') === 'approved' && $moneda === 'PEN',
             'referencia' => (string) $respuesta->json('external_reference'),
             'monto' => (float) $respuesta->json('transaction_amount'),
         ];
+    }
+
+    /**
+     * Busca en Mercado Pago un pago aprobado con esa referencia. Sirve para
+     * confirmar al instante mientras el apoderado espera, aunque el aviso
+     * automático (webhook) se demore o no llegue.
+     */
+    public function buscarPagoAprobado(string $referencia): ?string
+    {
+        if (! $this->disponible() || $referencia === '') {
+            return null;
+        }
+
+        try {
+            // Corto: se llama mientras el apoderado mira la pantalla.
+            $respuesta = Http::withToken($this->config->texto('mp_token'))->timeout(5)
+                ->get(self::API.'/v1/payments/search', [
+                    'external_reference' => $referencia,
+                    'status' => 'approved',
+                    'sort' => 'date_created',
+                    'criteria' => 'desc',
+                ]);
+        } catch (Throwable $e) {
+            Log::warning('Mercado Pago: no se pudo buscar el pago', ['motivo' => $e->getMessage()]);
+
+            return null;
+        }
+
+        $id = $respuesta->successful() ? $respuesta->json('results.0.id') : null;
+
+        return $id === null ? null : (string) $id;
     }
 }

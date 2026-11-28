@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../componentes/pantalla_adaptable.dart';
+
 import '../../componentes/carga.dart';
 import '../../nucleo/api.dart';
 import '../../nucleo/tema.dart';
@@ -72,85 +74,87 @@ class _PantallaNotasDelAulaState extends State<PantallaNotasDelAula> {
           ],
         ),
       ),
-      body: Carga<Map<String, dynamic>>(
-        key: ValueKey(_periodo),
-        pedir: _pedir,
-        construir: (context, datos, _) {
-          final alumnos = (datos['alumnos'] as List).cast<Map<String, dynamic>>();
-          final periodos = datos['periodos'] as Map<String, dynamic>;
-          final letras = datos['letras'] as Map<String, dynamic>?;
+      body: AnchoLegible(
+        child: Carga<Map<String, dynamic>>(
+          key: ValueKey(_periodo),
+          pedir: _pedir,
+          construir: (context, datos, _) {
+            final alumnos = (datos['alumnos'] as List).cast<Map<String, dynamic>>();
+            final periodos = datos['periodos'] as Map<String, dynamic>;
+            final letras = datos['letras'] as Map<String, dynamic>?;
 
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: SegmentedButton<int>(
-                  segments: [for (final p in periodos.entries) ButtonSegment(value: int.parse(p.key), label: Text(p.value as String))],
-                  selected: {_periodo},
-                  onSelectionChanged: (s) => setState(() => _periodo = s.first),
-                ),
-              ),
-              Expanded(
-                child: alumnos.isEmpty
-                    ? const Center(
-                        child: Text('Esta aula no tiene alumnos activos.', style: TextStyle(color: Marca.textoSuave)),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: alumnos.length,
-                        separatorBuilder: (_, _) => const Divider(height: 1),
-                        itemBuilder: (context, i) {
-                          final alumno = alumnos[i];
-                          final id = alumno['id'] as int;
-
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
-                            child: Row(
-                              children: [
-                                Expanded(child: Text('${i + 1}. ${alumno['nombre']}')),
-                                SizedBox(
-                                  width: 110,
-                                  child: letras == null
-                                      ? TextFormField(
-                                          key: ValueKey('nota-$id-$_periodo'),
-                                          initialValue: _valores[id],
-                                          decoration: InputDecoration(hintText: '0–${datos['nota_maxima']}', isDense: true),
-                                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-                                          textAlign: TextAlign.center,
-                                          onChanged: (v) => _valores[id] = v,
-                                        )
-                                      : DropdownButtonFormField<String>(
-                                          key: ValueKey('letra-$id-$_periodo'),
-                                          initialValue: _valores[id],
-                                          isDense: true,
-                                          decoration: const InputDecoration(isDense: true),
-                                          items: [
-                                            const DropdownMenuItem(value: '', child: Text('—')),
-                                            for (final letra in letras.keys) DropdownMenuItem(value: letra, child: Text(letra)),
-                                          ],
-                                          onChanged: (v) => _valores[id] = v ?? '',
-                                        ),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-              ),
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: FilledButton.icon(
-                    onPressed: _guardando || alumnos.isEmpty ? null : _guardar,
-                    icon: const Icon(Icons.save),
-                    label: Text(_guardando ? 'Guardando…' : 'Guardar notas'),
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: SegmentedButton<int>(
+                    segments: [for (final p in periodos.entries) ButtonSegment(value: int.parse(p.key), label: Text(p.value as String))],
+                    selected: {_periodo},
+                    onSelectionChanged: (s) => setState(() => _periodo = s.first),
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+                Expanded(
+                  child: alumnos.isEmpty
+                      ? const Center(
+                          child: Text('Esta aula no tiene alumnos activos.', style: TextStyle(color: Marca.textoSuave)),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: alumnos.length,
+                          separatorBuilder: (_, _) => const Divider(height: 1),
+                          itemBuilder: (context, i) {
+                            final alumno = alumnos[i];
+                            final id = alumno['id'] as int;
+
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Row(
+                                children: [
+                                  Expanded(child: Text('${i + 1}. ${alumno['nombre']}')),
+                                  SizedBox(
+                                    width: 110,
+                                    child: letras == null
+                                        ? TextFormField(
+                                            key: ValueKey('nota-$id-$_periodo'),
+                                            initialValue: _valores[id],
+                                            decoration: InputDecoration(hintText: '0–${datos['nota_maxima']}', isDense: true),
+                                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+                                            textAlign: TextAlign.center,
+                                            onChanged: (v) => _valores[id] = v,
+                                          )
+                                        : DropdownButtonFormField<String>(
+                                            key: ValueKey('letra-$id-$_periodo'),
+                                            initialValue: _valores[id],
+                                            isDense: true,
+                                            decoration: const InputDecoration(isDense: true),
+                                            items: [
+                                              const DropdownMenuItem(value: '', child: Text('—')),
+                                              for (final letra in letras.keys) DropdownMenuItem(value: letra, child: Text(letra)),
+                                            ],
+                                            onChanged: (v) => _valores[id] = v ?? '',
+                                          ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                ),
+                SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: FilledButton.icon(
+                      onPressed: _guardando || alumnos.isEmpty ? null : _guardar,
+                      icon: const Icon(Icons.save),
+                      label: Text(_guardando ? 'Guardando…' : 'Guardar notas'),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

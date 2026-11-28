@@ -5,6 +5,7 @@ import '../../componentes/tarjetas.dart';
 import '../../nucleo/api.dart';
 import '../../nucleo/fechas.dart';
 import '../../nucleo/tema.dart';
+import '../apoderado/pagar_pensiones.dart';
 
 /// Las vistas del expediente de un alumno. Sirven igual para el apoderado
 /// (prefijo "hijos/7") y para el propio alumno (prefijo "mi").
@@ -345,10 +346,13 @@ class VistaPagos extends StatelessWidget {
   Widget build(BuildContext context) {
     return Carga<Map<String, dynamic>>(
       pedir: () async => await api.get('$prefijo/pagos') as Map<String, dynamic>,
-      construir: (context, datos, _) {
+      construir: (context, datos, recargar) {
         final pensiones = (datos['pensiones'] as List).cast<Map<String, dynamic>>();
         final pagos = (datos['pagos'] as List).cast<Map<String, dynamic>>();
         final vencidas = datos['pensiones_vencidas'] as int;
+        // Solo el apoderado paga en línea, y si queda algún mes por pagar.
+        final puedePagar =
+            datos['pago_en_linea'] == true && datos['monto_pension'] != null && pensiones.any((p) => p['estado'] != 'pagada');
 
         return ListView(
           padding: const EdgeInsets.all(16),
@@ -395,6 +399,19 @@ class VistaPagos extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
               child: Text('Verde: pagada · Rojo: vencida · Gris: por vencer', style: TextStyle(color: Marca.textoSuave, fontSize: 12)),
             ),
+            if (puedePagar) ...[
+              const SizedBox(height: 12),
+              PagarPensiones(
+                // Si cambian los meses por pagar (por ejemplo, tras pagar
+                // algunos), la tarjeta empieza de nuevo con lo que queda.
+                key: ValueKey(pensiones.where((p) => p['estado'] != 'pagada').map((p) => '${p['mes']}:${p['estado']}').join(',')),
+                api: api,
+                prefijo: prefijo,
+                pensiones: pensiones,
+                montoPorMes: (datos['monto_pension'] as num).toDouble(),
+                alPagar: recargar,
+              ),
+            ],
             const TituloDeBloque('Pagos del año'),
             if (pagos.isEmpty)
               const Padding(

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../componentes/pantalla_adaptable.dart';
+
 import '../../nucleo/api.dart';
 import 'vistas.dart';
 
@@ -40,17 +42,19 @@ class PantallaExpediente extends StatelessWidget {
             ],
           ),
         ),
-        body: TabBarView(
-          children: [
-            VistaAsistencia(api: api, prefijo: prefijo),
-            carne,
-            VistaNotas(api: api, prefijo: prefijo),
-            VistaTareas(api: api, prefijo: prefijo),
-            VistaHorario(api: api, ruta: '$prefijo/horario'),
-            VistaConducta(api: api, prefijo: prefijo),
-            VistaPagos(api: api, prefijo: prefijo),
-            VistaComunicados(api: api, prefijo: prefijo),
-          ],
+        body: AnchoLegible(
+          child: TabBarView(
+            children: [
+              VistaAsistencia(api: api, prefijo: prefijo),
+              carne,
+              VistaNotas(api: api, prefijo: prefijo),
+              VistaTareas(api: api, prefijo: prefijo),
+              VistaHorario(api: api, ruta: '$prefijo/horario'),
+              VistaConducta(api: api, prefijo: prefijo),
+              VistaPagos(api: api, prefijo: prefijo),
+              VistaComunicados(api: api, prefijo: prefijo),
+            ],
+          ),
         ),
       ),
     );
@@ -68,7 +72,7 @@ class PantallaSimple extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(titulo)),
-      body: contenido,
+      body: AnchoLegible(child: contenido),
     );
   }
 }

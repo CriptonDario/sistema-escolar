@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Alumno;
 use App\Models\SolicitudMatricula;
 use App\Services\Matriculas\MatriculaEnLinea;
+use App\Services\Pagos\ConfirmadorDePagos;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -13,9 +14,12 @@ use Illuminate\View\View;
 /** Matrícula en línea desde el portal de padres. */
 class FamiliaMatriculaController extends Controller
 {
-    public function index(Request $request, MatriculaEnLinea $matricula): View
+    public function index(Request $request, MatriculaEnLinea $matricula, ConfirmadorDePagos $confirmador): View
     {
-        return view('familia.matricula', ['resumen' => $matricula->resumenPara($request->user()->apoderado)]);
+        $apoderado = $request->user()->apoderado;
+        $confirmador->verificarPendientesDe($apoderado);
+
+        return view('familia.matricula', ['resumen' => $matricula->resumenPara($apoderado)]);
     }
 
     public function solicitar(Request $request, Alumno $alumno, MatriculaEnLinea $matricula): RedirectResponse

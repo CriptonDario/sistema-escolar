@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../componentes/pantalla_adaptable.dart';
+
 import '../../componentes/carga.dart';
 import '../../nucleo/api.dart';
 import '../../nucleo/fechas.dart';
@@ -67,46 +69,48 @@ class _PantallaPublicarTareaState extends State<PantallaPublicarTarea> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Publicar')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Form(
-          key: _formulario,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('${widget.aula['materia']} · ${widget.aula['aula']}', style: const TextStyle(color: Marca.textoSuave)),
-              const SizedBox(height: 14),
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'tarea', label: Text('Tarea')),
-                  ButtonSegment(value: 'examen', label: Text('Examen')),
-                  ButtonSegment(value: 'actividad', label: Text('Actividad')),
-                ],
-                selected: {_tipo},
-                onSelectionChanged: (s) => setState(() => _tipo = s.first),
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _titulo,
-                decoration: const InputDecoration(labelText: 'Título'),
-                maxLength: 120,
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Escribe el título' : null,
-              ),
-              TextFormField(
-                controller: _descripcion,
-                decoration: const InputDecoration(labelText: 'Detalle (opcional)'),
-                maxLines: 4,
-                maxLength: 2000,
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: _elegirFecha,
-                icon: const Icon(Icons.event),
-                label: Text('Fecha: ${Fechas.corta(_fecha.toIso8601String())}'),
-              ),
-              const SizedBox(height: 20),
-              FilledButton(onPressed: _enviando ? null : _publicar, child: Text(_enviando ? 'Publicando…' : 'Publicar y avisar')),
-            ],
+      body: AnchoLegible(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Form(
+            key: _formulario,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('${widget.aula['materia']} · ${widget.aula['aula']}', style: const TextStyle(color: Marca.textoSuave)),
+                const SizedBox(height: 14),
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'tarea', label: Text('Tarea')),
+                    ButtonSegment(value: 'examen', label: Text('Examen')),
+                    ButtonSegment(value: 'actividad', label: Text('Actividad')),
+                  ],
+                  selected: {_tipo},
+                  onSelectionChanged: (s) => setState(() => _tipo = s.first),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _titulo,
+                  decoration: const InputDecoration(labelText: 'Título'),
+                  maxLength: 120,
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Escribe el título' : null,
+                ),
+                TextFormField(
+                  controller: _descripcion,
+                  decoration: const InputDecoration(labelText: 'Detalle (opcional)'),
+                  maxLines: 4,
+                  maxLength: 2000,
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _elegirFecha,
+                  icon: const Icon(Icons.event),
+                  label: Text('Fecha: ${Fechas.corta(_fecha.toIso8601String())}'),
+                ),
+                const SizedBox(height: 20),
+                FilledButton(onPressed: _enviando ? null : _publicar, child: Text(_enviando ? 'Publicando…' : 'Publicar y avisar')),
+              ],
+            ),
           ),
         ),
       ),
@@ -166,49 +170,51 @@ class _PantallaRegistrarConductaState extends State<PantallaRegistrarConducta> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Conducta')),
-      body: Carga<List<Map<String, dynamic>>>(
-        pedir: _alumnos,
-        construir: (context, alumnos, _) => SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(20),
-          child: Form(
-            key: _formulario,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(widget.aula['aula'] as String, style: const TextStyle(color: Marca.textoSuave)),
-                const SizedBox(height: 14),
-                DropdownButtonFormField<int>(
-                  initialValue: _alumnoId,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Alumno'),
-                  items: [for (final a in alumnos) DropdownMenuItem(value: a['id'] as int, child: Text(a['nombre'] as String))],
-                  onChanged: (v) => setState(() => _alumnoId = v),
-                  validator: (v) => v == null ? 'Elige al alumno' : null,
-                ),
-                const SizedBox(height: 14),
-                DropdownButtonFormField<String>(
-                  initialValue: _tipo,
-                  decoration: const InputDecoration(labelText: 'Tipo'),
-                  items: const [
-                    DropdownMenuItem(value: 'merito', child: Text('Mérito')),
-                    DropdownMenuItem(value: 'demerito', child: Text('Demérito')),
-                    DropdownMenuItem(value: 'observacion', child: Text('Observación')),
-                    DropdownMenuItem(value: 'citacion', child: Text('Citación')),
-                  ],
-                  onChanged: (v) => setState(() => _tipo = v ?? 'merito'),
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _descripcion,
-                  decoration: const InputDecoration(labelText: 'Descripción'),
-                  maxLines: 4,
-                  maxLength: 500,
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Describe lo ocurrido' : null,
-                ),
-                const SizedBox(height: 12),
-                FilledButton(onPressed: _enviando ? null : _registrar, child: Text(_enviando ? 'Registrando…' : 'Registrar y avisar')),
-              ],
+      body: AnchoLegible(
+        child: Carga<List<Map<String, dynamic>>>(
+          pedir: _alumnos,
+          construir: (context, alumnos, _) => SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(20),
+            child: Form(
+              key: _formulario,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(widget.aula['aula'] as String, style: const TextStyle(color: Marca.textoSuave)),
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<int>(
+                    initialValue: _alumnoId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Alumno'),
+                    items: [for (final a in alumnos) DropdownMenuItem(value: a['id'] as int, child: Text(a['nombre'] as String))],
+                    onChanged: (v) => setState(() => _alumnoId = v),
+                    validator: (v) => v == null ? 'Elige al alumno' : null,
+                  ),
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<String>(
+                    initialValue: _tipo,
+                    decoration: const InputDecoration(labelText: 'Tipo'),
+                    items: const [
+                      DropdownMenuItem(value: 'merito', child: Text('Mérito')),
+                      DropdownMenuItem(value: 'demerito', child: Text('Demérito')),
+                      DropdownMenuItem(value: 'observacion', child: Text('Observación')),
+                      DropdownMenuItem(value: 'citacion', child: Text('Citación')),
+                    ],
+                    onChanged: (v) => setState(() => _tipo = v ?? 'merito'),
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _descripcion,
+                    decoration: const InputDecoration(labelText: 'Descripción'),
+                    maxLines: 4,
+                    maxLength: 500,
+                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Describe lo ocurrido' : null,
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(onPressed: _enviando ? null : _registrar, child: Text(_enviando ? 'Registrando…' : 'Registrar y avisar')),
+                ],
+              ),
             ),
           ),
         ),

@@ -16,6 +16,14 @@ if (hayLlave) {
     llave.load(FileInputStream(archivoDeLlave))
 }
 
+// El identificador y el nombre de la app (ver android/publicacion.properties).
+// Se pueden reemplazar al compilar: flutter build appbundle -P applicationId=...
+val publicacion = Properties()
+rootProject.file("publicacion.properties").reader(Charsets.UTF_8).use { publicacion.load(it) }
+fun datoDePublicacion(clave: String): String =
+    (project.findProperty(clave) as String?) ?: publicacion.getProperty(clave)
+        ?: throw GradleException("Falta \"$clave\" en android/publicacion.properties")
+
 android {
     namespace = "pe.edu.colegio.app_colegio"
     compileSdk = flutter.compileSdkVersion
@@ -27,8 +35,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "pe.edu.colegio.app_colegio"
+        applicationId = datoDePublicacion("applicationId")
+        manifestPlaceholders["nombreApp"] = datoDePublicacion("nombre")
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

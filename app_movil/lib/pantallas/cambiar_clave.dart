@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../componentes/pantalla_adaptable.dart';
+
 import '../componentes/carga.dart';
 import '../nucleo/sesion.dart';
 import '../nucleo/tema.dart';
@@ -71,53 +73,55 @@ class _PantallaCambiarClaveState extends State<PantallaCambiarClave> {
             ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Form(
-          key: _formulario,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (widget.obligatorio) ...[
-                const Icon(Icons.shield_outlined, size: 52, color: Marca.primario),
-                const SizedBox(height: 12),
-                const Text(
-                  'Entraste con la contraseña inicial. Antes de continuar, elige una que solo tú conozcas.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Marca.textoSuave, fontSize: 15),
+      body: AnchoLegible(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Form(
+            key: _formulario,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (widget.obligatorio) ...[
+                  const Icon(Icons.shield_outlined, size: 52, color: Marca.primario),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Entraste con la contraseña inicial. Antes de continuar, elige una que solo tú conozcas.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Marca.textoSuave, fontSize: 15),
+                  ),
+                  const SizedBox(height: 20),
+                ],
+                TextFormField(
+                  controller: _actual,
+                  decoration: InputDecoration(labelText: widget.obligatorio ? 'Contraseña inicial' : 'Contraseña actual'),
+                  obscureText: true,
+                  textInputAction: TextInputAction.next,
+                  validator: (v) => (v == null || v.isEmpty) ? 'Escribe tu contraseña actual' : null,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _nueva,
+                  decoration: const InputDecoration(
+                    labelText: 'Nueva contraseña',
+                    helperText: 'Mínimo 8 caracteres, con mayúsculas, minúsculas y números',
+                    helperMaxLines: 2,
+                  ),
+                  obscureText: true,
+                  textInputAction: TextInputAction.next,
+                  validator: validarClaveNueva,
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _repetida,
+                  decoration: const InputDecoration(labelText: 'Repite la nueva contraseña'),
+                  obscureText: true,
+                  onFieldSubmitted: (_) => _guardar(),
+                  validator: (v) => v != _nueva.text ? 'Las contraseñas no coinciden' : null,
+                ),
+                const SizedBox(height: 22),
+                FilledButton(onPressed: _enviando ? null : _guardar, child: Text(_enviando ? 'Guardando…' : 'Guardar contraseña')),
               ],
-              TextFormField(
-                controller: _actual,
-                decoration: InputDecoration(labelText: widget.obligatorio ? 'Contraseña inicial' : 'Contraseña actual'),
-                obscureText: true,
-                textInputAction: TextInputAction.next,
-                validator: (v) => (v == null || v.isEmpty) ? 'Escribe tu contraseña actual' : null,
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _nueva,
-                decoration: const InputDecoration(
-                  labelText: 'Nueva contraseña',
-                  helperText: 'Mínimo 8 caracteres, con mayúsculas, minúsculas y números',
-                  helperMaxLines: 2,
-                ),
-                obscureText: true,
-                textInputAction: TextInputAction.next,
-                validator: validarClaveNueva,
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _repetida,
-                decoration: const InputDecoration(labelText: 'Repite la nueva contraseña'),
-                obscureText: true,
-                onFieldSubmitted: (_) => _guardar(),
-                validator: (v) => v != _nueva.text ? 'Las contraseñas no coinciden' : null,
-              ),
-              const SizedBox(height: 22),
-              FilledButton(onPressed: _enviando ? null : _guardar, child: Text(_enviando ? 'Guardando…' : 'Guardar contraseña')),
-            ],
+            ),
           ),
         ),
       ),

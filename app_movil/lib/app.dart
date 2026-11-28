@@ -4,6 +4,8 @@ import 'nucleo/api.dart';
 import 'nucleo/perfil.dart';
 import 'nucleo/sesion.dart';
 import 'nucleo/tema.dart';
+import 'pantallas/admin/alumnos.dart';
+import 'pantallas/admin/inicio_admin.dart';
 import 'pantallas/alumno/mas.dart';
 import 'pantallas/apoderado/hijos.dart';
 import 'pantallas/apoderado/matricula.dart';
@@ -64,24 +66,21 @@ List<Seccion> seccionesPara(Sesion sesion, {bool conCamara = true}) {
   final perfil = sesion.perfil;
 
   return switch (perfil.rol) {
-    Rol.admin || Rol.guardia => [
+    // El administrador: lo del colegio (resumen y alumnos) y además la puerta.
+    Rol.admin => [
       Seccion(
-        titulo: 'Escanear',
-        icono: Icons.qr_code_scanner,
-        pantalla: PantallaEscaner(api: api, conCamara: conCamara),
-        soloAlVerla: true,
+        titulo: 'Inicio',
+        icono: Icons.dashboard_outlined,
+        pantalla: PantallaInicioAdmin(api: api),
       ),
       Seccion(
-        titulo: 'Buscar',
-        icono: Icons.person_search,
-        pantalla: PantallaBuscar(api: api),
+        titulo: 'Alumnos',
+        icono: Icons.school_outlined,
+        pantalla: PantallaAlumnosAdmin(api: api),
       ),
-      Seccion(
-        titulo: 'Hoy',
-        icono: Icons.insights,
-        pantalla: PantallaHoy(api: api),
-      ),
+      ...seccionesDePuerta(api, conCamara: conCamara),
     ],
+    Rol.guardia => seccionesDePuerta(api, conCamara: conCamara),
     Rol.apoderado => [
       Seccion(
         titulo: 'Mensajes',
@@ -152,3 +151,24 @@ List<Seccion> seccionesPara(Sesion sesion, {bool conCamara = true}) {
     ],
   };
 }
+
+/// La puerta: escanear el carné, buscar a quien no lo trae y el resumen del día.
+/// La usan el guardia y el administrador.
+List<Seccion> seccionesDePuerta(Api api, {bool conCamara = true}) => [
+  Seccion(
+    titulo: 'Escanear',
+    icono: Icons.qr_code_scanner,
+    pantalla: PantallaEscaner(api: api, conCamara: conCamara),
+    soloAlVerla: true,
+  ),
+  Seccion(
+    titulo: 'Buscar',
+    icono: Icons.person_search,
+    pantalla: PantallaBuscar(api: api),
+  ),
+  Seccion(
+    titulo: 'Hoy',
+    icono: Icons.insights,
+    pantalla: PantallaHoy(api: api),
+  ),
+];

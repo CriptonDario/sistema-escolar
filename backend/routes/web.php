@@ -52,8 +52,11 @@ Route::middleware('guest')->group(function () {
 
 Route::post('logout', [SesionController::class, 'cerrar'])->middleware('auth')->name('logout');
 
+// Política de privacidad: pública, la piden Play Store y App Store.
+Route::view('privacidad', 'privacidad')->name('privacidad');
+
 // Adonde la pasarela devuelve al apoderado después de pagar la matrícula.
-Route::get('matricula/retorno', MatriculaRetornoController::class)->name('matricula.retorno');
+Route::get('matricula/retorno', MatriculaRetornoController::class)->middleware('throttle:30,1')->name('matricula.retorno');
 
 // La foto del alumno: el controlador decide quién puede verla.
 Route::get('fotos/alumnos/{alumno}', FotoAlumnoController::class)->middleware('auth')->name('alumnos.foto');
@@ -68,6 +71,7 @@ Route::middleware(['auth', 'familia'])->prefix('familia')->name('familia.')->gro
     Route::get('/', [FamiliaController::class, 'inicio'])->name('inicio');
     Route::post('mensajes/leer', [FamiliaController::class, 'leerMensajes'])->name('mensajes.leer');
     Route::get('hijos/{alumno}', [FamiliaController::class, 'hijo'])->name('hijo');
+    Route::post('hijos/{alumno}/pensiones/pagar', [FamiliaController::class, 'pagarPensiones'])->name('pensiones.pagar');
 
     Route::get('matricula', [FamiliaMatriculaController::class, 'index'])->name('matricula');
     Route::post('matricula/hijos/{alumno}', [FamiliaMatriculaController::class, 'solicitar'])->name('matricula.solicitar');
@@ -142,8 +146,14 @@ Route::middleware(['auth', 'panel'])->group(function () {
 
         Route::get('carnes', [CarneController::class, 'lote'])->name('carnes.lote');
         Route::get('alumnos/{alumno}/carne', [AlumnoController::class, 'carne'])->name('alumnos.carne');
+        Route::get('alumnos/excel/plantilla', [AlumnoController::class, 'plantilla'])->name('alumnos.plantilla');
+        Route::get('alumnos/excel/exportar', [AlumnoController::class, 'exportar'])->name('alumnos.exportar');
+        Route::post('alumnos/excel/importar', [AlumnoController::class, 'importar'])->name('alumnos.importar');
         Route::resource('alumnos', AlumnoController::class)->except('show');
         Route::get('personal/{personal}/carne', [PersonalController::class, 'carne'])->name('personal.carne');
+        Route::get('personal/excel/plantilla', [PersonalController::class, 'plantilla'])->name('personal.plantilla');
+        Route::get('personal/excel/exportar', [PersonalController::class, 'exportar'])->name('personal.exportar');
+        Route::post('personal/excel/importar', [PersonalController::class, 'importar'])->name('personal.importar');
         Route::resource('personal', PersonalController::class)->except('show')->parameters(['personal' => 'personal']);
 
         Route::get('apoderados', [ApoderadoController::class, 'index'])->name('apoderados.index');

@@ -5,10 +5,13 @@ use App\Http\Controllers\Api\V1\Admin\ApoderadoController;
 use App\Http\Controllers\Api\V1\Admin\GradoController;
 use App\Http\Controllers\Api\V1\Admin\PermisoController;
 use App\Http\Controllers\Api\V1\Admin\PersonalController;
+use App\Http\Controllers\Api\V1\Admin\ResumenController;
 use App\Http\Controllers\Api\V1\Admin\SeccionController;
 use App\Http\Controllers\Api\V1\Apoderado\HijoController;
 use App\Http\Controllers\Api\V1\Apoderado\MatriculaController;
 use App\Http\Controllers\Api\V1\Apoderado\MensajeController;
+use App\Http\Controllers\Api\V1\Apoderado\PensionController;
+use App\Http\Controllers\Api\V1\ApoderadosDelAlumnoController;
 use App\Http\Controllers\Api\V1\AsistenciaController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DispositivoController;
@@ -59,6 +62,11 @@ Route::prefix('v1')->name('api.')->group(function () {
                 Route::get('personas', [AsistenciaController::class, 'personas']);
             });
 
+            // Padre, madre o apoderado de un alumno (la puerta lo consulta para saber quién puede recogerlo).
+            Route::middleware('rol:admin,guardia')->group(function () {
+                Route::get('alumnos/{alumno}/apoderados', [ApoderadosDelAlumnoController::class, 'index']);
+            });
+
             // ── Apoderado ──
             Route::middleware('rol:apoderado')->group(function () {
                 Route::get('hijos', [HijoController::class, 'index']);
@@ -69,6 +77,8 @@ Route::prefix('v1')->name('api.')->group(function () {
                 Route::get('hijos/{alumno}/conducta', [ExpedienteController::class, 'conducta']);
                 Route::get('hijos/{alumno}/comunicados', [ExpedienteController::class, 'comunicados']);
                 Route::get('hijos/{alumno}/pagos', [ExpedienteController::class, 'pagos']);
+                Route::post('hijos/{alumno}/pensiones/pagar', [PensionController::class, 'pagar']);
+                Route::get('pagos-en-linea/{referencia}', [PensionController::class, 'consultar'])->middleware('throttle:60,1');
                 Route::get('matricula', [MatriculaController::class, 'index']);
                 Route::post('matricula/hijos/{alumno}', [MatriculaController::class, 'solicitar']);
                 Route::post('matricula/solicitudes/{solicitud}/pagar', [MatriculaController::class, 'pagar']);
@@ -106,7 +116,11 @@ Route::prefix('v1')->name('api.')->group(function () {
                 Route::match(['put', 'patch'], 'secciones/{seccion}', [SeccionController::class, 'update']);
                 Route::delete('secciones/{seccion}', [SeccionController::class, 'destroy']);
 
+                // Alumnos por nivel, grado y sección (lo que muestra la app del administrador).
+                Route::get('resumen', ResumenController::class);
                 Route::apiResource('alumnos', AlumnoController::class);
+                Route::post('alumnos/{alumno}/apoderados', [ApoderadosDelAlumnoController::class, 'store']);
+                Route::delete('alumnos/{alumno}/apoderados/{apoderado}', [ApoderadosDelAlumnoController::class, 'destroy']);
                 Route::apiResource('personal', PersonalController::class)->parameters(['personal' => 'personal']);
 
                 Route::apiResource('apoderados', ApoderadoController::class);

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../componentes/pantalla_adaptable.dart';
 import '../nucleo/perfil.dart';
 import '../nucleo/sesion.dart';
 import '../nucleo/tema.dart';
@@ -38,6 +39,19 @@ class _PantallaInicioState extends State<PantallaInicio> {
   Widget build(BuildContext context) {
     final secciones = widget.secciones;
     final perfil = widget.sesion.perfil;
+    // En tablets (o un teléfono grande en horizontal) el menú va a un lado.
+    final conRiel = secciones.length >= 2 && esPantallaAncha(context);
+
+    // IndexedStack conserva cada sección como la dejaste al cambiar de pestaña.
+    final contenido = AnchoLegible(
+      child: IndexedStack(
+        index: _actual,
+        children: [
+          for (final (i, s) in secciones.indexed)
+            if (s.soloAlVerla && i != _actual) const SizedBox.shrink() else s.pantalla,
+        ],
+      ),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -80,23 +94,31 @@ class _PantallaInicioState extends State<PantallaInicio> {
           ),
         ],
       ),
-      // IndexedStack conserva cada sección como la dejaste al cambiar de pestaña.
-      body: IndexedStack(
-        index: _actual,
-        children: [
-          for (final (i, s) in secciones.indexed)
-            if (s.soloAlVerla && i != _actual) const SizedBox.shrink() else s.pantalla,
-        ],
-      ),
-      bottomNavigationBar: secciones.length < 2
+      body: conRiel
+          ? Row(
+              children: [
+                NavigationRail(
+                  selectedIndex: _actual,
+                  onDestinationSelected: _elegir,
+                  labelType: NavigationRailLabelType.all,
+                  destinations: [for (final s in secciones) NavigationRailDestination(icon: Icon(s.icono), label: Text(s.titulo))],
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: contenido),
+              ],
+            )
+          : contenido,
+      bottomNavigationBar: secciones.length < 2 || conRiel
           ? null
           : NavigationBar(
               selectedIndex: _actual,
-              onDestinationSelected: (i) => setState(() => _actual = i),
+              onDestinationSelected: _elegir,
               destinations: [for (final s in secciones) NavigationDestination(icon: Icon(s.icono), label: s.titulo)],
             ),
     );
   }
+
+  void _elegir(int i) => setState(() => _actual = i);
 }
 
 /// Pantalla para roles que aún no tienen funciones en la app.

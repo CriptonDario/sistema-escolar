@@ -4,6 +4,7 @@
 @section('icono', 'bi-person-badge')
 
 @section('acciones')
+    @include('partials.excel', ['ruta' => 'personal', 'que' => 'docentes y trabajadores', 'filtros' => $filtros])
     <a href="{{ route('carnes.lote', ['de' => 'personal']) }}" class="btn btn-outline-primary" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Imprimir todos los carnés</a>
     <a href="{{ route('personal.create') }}" class="btn btn-primary fw-bold"><i class="bi bi-plus-lg"></i> Nuevo trabajador</a>
 @endsection

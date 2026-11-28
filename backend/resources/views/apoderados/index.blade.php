@@ -49,7 +49,7 @@
                             <label class="form-label fw-bold" for="parentesco">Parentesco</label>
                             <select name="hijos[0][parentesco]" id="parentesco" class="form-select js-alumno-parentesco" disabled>
                                 @foreach ($parentescos as $parentesco)
-                                    <option value="{{ $parentesco->value }}" @selected($parentesco->value === 'apoderado')>{{ ucfirst($parentesco->value) }}</option>
+                                    <option value="{{ $parentesco->value }}" @selected($parentesco->value === 'apoderado')>{{ $parentesco->etiqueta() }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -88,7 +88,7 @@
                                           class="d-inline-flex align-items-center border rounded-pill bg-white px-2 me-1 mb-1 small"
                                           onsubmit="return confirm('¿Quitar a este alumno de la cuenta?')">
                                         @csrf @method('DELETE')
-                                        <span title="{{ ucfirst($hijo->pivot->parentesco) }}">{{ $hijo->nombreCompleto() }}</span>
+                                        <span title="{{ \App\Enums\Parentesco::etiquetaDe($hijo->pivot->parentesco) }}">{{ $hijo->nombreCompleto() }}</span>
                                         <button type="submit" class="btn btn-sm p-0 ps-1 border-0 text-danger" title="Desvincular"><i class="bi bi-x-lg"></i></button>
                                     </form>
                                 @endforeach

@@ -7,15 +7,20 @@ use App\Models\Alumno;
 use App\Models\Apoderado;
 use App\Models\SolicitudMatricula;
 use App\Services\Matriculas\MatriculaEnLinea;
+use App\Services\Pagos\ConfirmadorDePagos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /** Matrícula en línea desde la app. */
 class MatriculaController extends Controller
 {
-    public function index(Request $request, MatriculaEnLinea $matricula): JsonResponse
+    public function index(Request $request, MatriculaEnLinea $matricula, ConfirmadorDePagos $confirmador): JsonResponse
     {
-        return response()->json($matricula->resumenPara($this->apoderado($request)));
+        $apoderado = $this->apoderado($request);
+        // Al volver de la pasarela, el pago ya se ve confirmado.
+        $confirmador->verificarPendientesDe($apoderado);
+
+        return response()->json($matricula->resumenPara($apoderado));
     }
 
     public function solicitar(Request $request, Alumno $alumno, MatriculaEnLinea $matricula): JsonResponse

@@ -29,7 +29,7 @@ class AsistenciaController extends Controller
 
             return response()->json($respuesta + ['persona' => [
                 'tipo' => 'visitante', 'codigo' => PasesDeVisita::normalizar($datos['codigo']),
-                'nombre' => $respuesta['nombre'], 'detalle' => $respuesta['detalle'], 'foto' => null,
+                'nombre' => $respuesta['nombre'], 'detalle' => $respuesta['detalle'], 'foto' => null, 'apoderados' => [],
             ]]);
         }
 
@@ -50,7 +50,7 @@ class AsistenciaController extends Controller
     {
         $ultimas = Asistencia::query()
             ->whereDate('fecha', today())
-            ->with(['persona' => fn (MorphTo $morph) => $morph->morphWith([Alumno::class => ['seccion.grado']])])
+            ->with(['persona' => fn (MorphTo $morph) => $morph->morphWith([Alumno::class => ['seccion.grado', 'apoderados']])])
             ->latest('updated_at')
             ->limit(40)
             ->get()
@@ -84,7 +84,7 @@ class AsistenciaController extends Controller
         $datos = $request->validate(['q' => ['required', 'string', 'min:2', 'max:60']]);
 
         $alumnos = Alumno::query()->activos()->buscar($datos['q'])
-            ->with(['seccion.grado', 'asistenciaDeHoy'])
+            ->with(['seccion.grado', 'asistenciaDeHoy', 'apoderados'])
             ->orderBy('apellidos')->limit(20)->get();
 
         $personal = Personal::query()->activos()->buscar($datos['q'])
@@ -105,11 +105,14 @@ class AsistenciaController extends Controller
         $esAlumno = $persona instanceof Alumno;
 
         return [
+            'id' => $persona->id,
             'tipo' => $esAlumno ? 'alumno' : 'personal',
             'codigo' => $persona->codigo,
             'nombre' => $persona->nombreCompleto(),
             'detalle' => $esAlumno ? $persona->aula() : $persona->cargo,
             'foto' => $persona->foto,
+            // Quién puede recogerlo: la puerta lo ve al instante, sin otra consulta.
+            'apoderados' => $esAlumno ? $persona->loadMissing('apoderados')->apoderadosParaMostrar() : [],
         ];
     }
 
