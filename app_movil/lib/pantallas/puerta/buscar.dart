@@ -106,7 +106,11 @@ class _PantallaBuscarState extends State<PantallaBuscar> {
                         isThreeLine: true,
                         trailing: salida != null
                             ? null
-                            : FilledButton.tonal(onPressed: () => _marcar(p), child: Text(entrada == null ? 'Entrada' : 'Salida')),
+                            : FilledButton.tonal(
+                                // El tema hace los botones de ancho completo; aquí va dentro de una fila.
+                                style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                                onPressed: () => _marcar(p),
+                                child: Text(entrada == null ? 'Entrada' : 'Salida')),
                       ),
                     );
                   },
