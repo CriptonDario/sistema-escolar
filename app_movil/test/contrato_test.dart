@@ -20,6 +20,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _url = String.fromEnvironment('API_REAL');
 
+// La cuenta de administrador no está en los datos de demostración (sería una
+// clave conocida con todos los permisos). Se pasa al ejecutar:
+//   --dart-define=ADMIN_USUARIO=admin --dart-define=ADMIN_CLAVE=...
+const _adminUsuario = String.fromEnvironment('ADMIN_USUARIO');
+const _adminClave = String.fromEnvironment('ADMIN_CLAVE');
+
 Sesion _sesionNueva() => Sesion(
   api: Api(baseUrl: _url),
   almacen: AlmacenEnMemoria(),
@@ -53,7 +59,13 @@ void main() {
 
       final busqueda = await sesion.api.get('asistencia/personas', consulta: {'q': 'demo'}) as Map<String, dynamic>;
       final persona = (busqueda['personas'] as List).first as Map<String, dynamic>;
-      expect(persona.keys, containsAll(['tipo', 'codigo', 'nombre', 'detalle', 'entrada', 'salida']));
+      expect(persona.keys, containsAll(['id', 'tipo', 'codigo', 'nombre', 'detalle', 'entrada', 'salida', 'apoderados']));
+
+      // Quién puede recoger al alumno: lo que lee la pantalla de la puerta.
+      final apoderados = ((marca['persona'] as Map)['apoderados'] as List).cast<Map<String, dynamic>>();
+      expect(apoderados, isNotEmpty, reason: 'DEMO-ALU1 tiene a su madre vinculada.');
+      expect(apoderados.first.keys, containsAll(['id', 'nombres', 'telefono', 'parentesco', 'parentesco_etiqueta']));
+      expect(apoderados.first['parentesco'], isIn(['madre', 'padre', 'apoderado']));
 
       await expectLater(
         sesion.api.post('asistencia/marcar', {'codigo': 'NO-EXISTE'}),
@@ -193,5 +205,67 @@ void main() {
       expect((await sesion.api.get('mi/comunicados') as Map)['comunicados'], isA<List>());
       expect((await sesion.api.get('mi/asistencia') as Map)['dias'], isNotEmpty);
     });
+
+    test(
+      'administrador: resumen por grados, lista, ficha, apoderados y permiso',
+      skip: _adminUsuario.isEmpty ? 'Define ADMIN_USUARIO y ADMIN_CLAVE.' : null,
+      () async {
+        final sesion = _sesionNueva();
+        await sesion.iniciar(_adminUsuario, _adminClave);
+        expect(sesion.perfil.rol, Rol.admin);
+        final api = sesion.api;
+
+        final resumen = ((await api.get('admin/resumen')) as Map<String, dynamic>)['data'] as Map<String, dynamic>;
+        for (final clave in ['total', 'sin_apoderado', 'sin_aula', 'de_baja']) {
+          expect(resumen[clave], isA<int>(), reason: clave);
+        }
+        final nivel = (resumen['niveles'] as List).first as Map<String, dynamic>;
+        expect(nivel.keys, containsAll(['nivel', 'etiqueta', 'total', 'sin_apoderado', 'grados']));
+        final grado = (nivel['grados'] as List).first as Map<String, dynamic>;
+        final seccion = (grado['secciones'] as List).first as Map<String, dynamic>;
+        expect(seccion.keys, containsAll(['id', 'nombre', 'aula', 'total', 'sin_apoderado']));
+
+        final lista = await api.get('admin/alumnos', consulta: {'q': 'demo', 'estado': 'activos', 'page': '1'}) as Map<String, dynamic>;
+        expect((lista['meta'] as Map)['last_page'], isA<int>());
+        expect((lista['meta'] as Map)['total'], isA<int>());
+        final alumno = (lista['data'] as List).first as Map<String, dynamic>;
+        expect(alumno.keys, containsAll(['id', 'codigo', 'nombres', 'apellidos', 'aula', 'apoderados']));
+
+        final id = alumno['id'] as int;
+        final ficha = ((await api.get('admin/alumnos/$id')) as Map<String, dynamic>)['data'] as Map<String, dynamic>;
+        expect(ficha.keys, containsAll(['activo', 'dni', 'usuario', 'apoderados']));
+
+        // Agregar y quitar un apoderado: lo que hacen los formularios de la ficha.
+        final celular = '9${DateTime.now().millisecondsSinceEpoch % 100000000}'.padRight(9, '0');
+        final agregado = await api.post('admin/alumnos/$id/apoderados', {
+          'nombres': 'Contrato Prueba',
+          'telefono': celular,
+          'parentesco': 'padre',
+        }) as Map<String, dynamic>;
+        expect(agregado['cuenta_nueva'], isTrue);
+        final nuevo = agregado['data'] as Map<String, dynamic>;
+        expect(nuevo['parentesco'], 'padre');
+        expect(nuevo['parentesco_etiqueta'], 'Padre');
+        await api.delete('admin/alumnos/$id/apoderados/${nuevo['id']}');
+
+        await expectLater(
+          api.post('admin/alumnos/$id/apoderados', {'telefono': '12', 'parentesco': 'tia'}),
+          throwsA(isA<ErrorApi>().having((e) => e.campos.keys, 'campos', containsAll(['telefono', 'parentesco']))),
+        );
+
+        final hoy = DateTime.now();
+        String dos(int n) => n.toString().padLeft(2, '0');
+        final permiso = await api.post('admin/permisos', {
+          'alumno_id': id,
+          'tipo': 'salida_anticipada',
+          'fecha': '${hoy.year}-${dos(hoy.month)}-${dos(hoy.day)}',
+          'hora': '${dos(hoy.hour)}:${dos(hoy.minute)}',
+          'motivo': 'Prueba de contrato',
+        }) as Map<String, dynamic>;
+        expect(permiso['apoderados_avisados'], isA<int>());
+
+        await sesion.cerrar();
+      },
+    );
   });
 }

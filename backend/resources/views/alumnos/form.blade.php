@@ -49,6 +49,64 @@
                     <input type="email" name="correo" id="correo" class="form-control" maxlength="120" value="{{ old('correo', $alumno->user?->usuario) }}">
                     <div class="form-text">Opcional. Con correo, el alumno puede entrar a la app con la contraseña inicial.</div>
                 </div>
+                {{-- ── Padres o apoderados ── --}}
+                <div class="col-12">
+                    <hr class="my-2">
+                    <h6 class="fw-bold mb-1"><i class="bi bi-people-fill"></i> Padre, madre o apoderado</h6>
+                    <p class="form-text mt-0 mb-2">
+                        Con su <strong>celular</strong> entra a la app y ve solo a los hijos que estén vinculados aquí:
+                        su asistencia, notas y mensajes. Si ese celular ya está registrado (por ejemplo, por un hermano),
+                        se le agrega este hijo a la misma cuenta.
+                    </p>
+
+                    @if ($alumno->apoderados->isNotEmpty())
+                        <ul class="list-group mb-3">
+                            @foreach ($alumno->apoderados as $apoderado)
+                                <li class="list-group-item d-flex align-items-center gap-2 flex-wrap">
+                                    <i class="bi bi-person-check-fill text-success"></i>
+                                    <div class="me-auto">
+                                        <div class="fw-bold">{{ $apoderado->nombres }}
+                                            <span class="badge text-bg-light border">{{ $apoderado->parentescoConElAlumno() }}</span>
+                                        </div>
+                                        <small class="text-muted"><i class="bi bi-phone"></i> {{ $apoderado->telefono }}
+                                            · {{ $apoderado->usaLaApp() ? 'Ya usa la app' : 'Aún no entra a la app' }}</small>
+                                    </div>
+                                    <div class="form-check mb-0">
+                                        <input class="form-check-input" type="checkbox" name="quitar_apoderados[]" value="{{ $apoderado->id }}" id="quitar-{{ $apoderado->id }}">
+                                        <label class="form-check-label small text-danger" for="quitar-{{ $apoderado->id }}">Desvincular</label>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+
+                    @foreach ($filasApoderado as $i => $parentescoSugerido)
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-5">
+                                <input type="text" name="apoderados[{{ $i }}][nombres]" class="form-control" maxlength="120"
+                                       placeholder="Nombres y apellidos" aria-label="Nombre del apoderado {{ $i + 1 }}"
+                                       value="{{ old("apoderados.$i.nombres") }}">
+                            </div>
+                            <div class="col-md-4">
+                                <input type="tel" name="apoderados[{{ $i }}][telefono]" class="form-control" maxlength="20" inputmode="tel"
+                                       placeholder="Celular (ej. 987654321)" aria-label="Celular del apoderado {{ $i + 1 }}"
+                                       value="{{ old("apoderados.$i.telefono") }}">
+                            </div>
+                            <div class="col-md-3">
+                                <select name="apoderados[{{ $i }}][parentesco]" class="form-select" aria-label="Parentesco {{ $i + 1 }}">
+                                    @foreach ($parentescos as $parentesco)
+                                        <option value="{{ $parentesco->value }}" @selected(old("apoderados.$i.parentesco", $parentescoSugerido->value) === $parentesco->value)>{{ $parentesco->etiqueta() }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                    @endforeach
+                    <div class="form-text">
+                        {{ $alumno->apoderados->isNotEmpty() ? 'Para agregar otro, llena la fila.' : 'Deja la fila vacía si no aplica.' }}
+                        Entra a la app con su celular y la contraseña inicial, y la cambia en su primer ingreso.
+                    </div>
+                </div>
+
                 @if ($alumno->exists)
                     <div class="col-12">
                         <div class="form-check form-switch">

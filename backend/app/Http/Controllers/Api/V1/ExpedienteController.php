@@ -6,7 +6,9 @@ use App\Enums\Rol;
 use App\Http\Controllers\Controller;
 use App\Models\Alumno;
 use App\Services\Academico\Expediente;
+use App\Services\Pagos\ConfirmadorDePagos;
 use App\Services\Pagos\EstadoDeCuenta;
+use App\Services\Pagos\PensionesEnLinea;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -47,9 +49,21 @@ class ExpedienteController extends Controller
     }
 
     /** Qué pagó y qué pensiones debe: solo lo ve el apoderado. */
-    public function pagos(Request $request, Alumno $alumno, EstadoDeCuenta $estado): JsonResponse
+    public function pagos(Request $request, Alumno $alumno, EstadoDeCuenta $estado, PensionesEnLinea $pensiones, ConfirmadorDePagos $confirmador): JsonResponse
     {
-        return response()->json($estado->de($this->alumno($request, $alumno), $this->anio($request)));
+        $alumno = $this->alumno($request, $alumno);
+        $apoderado = $request->user()->apoderado;
+
+        // Si el apoderado viene de pagar, el pago ya se ve confirmado.
+        if ($apoderado !== null) {
+            $confirmador->verificarPendientesDe($apoderado);
+        }
+
+        return response()->json($estado->de($alumno, $this->anio($request)) + [
+            // Solo el apoderado paga en línea; el alumno solo consulta.
+            'pago_en_linea' => $apoderado !== null && $pensiones->disponible(),
+            'monto_pension' => $pensiones->concepto()?->monto,
+        ]);
     }
 
     /** El alumno consultado, después de comprobar que quien pregunta puede verlo. */

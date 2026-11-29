@@ -23,6 +23,8 @@ sigue funcionando sin cambios mientras este se completa.
 | Identidad del colegio (nombre, logo, color) configurable | Hecho, con pruebas |
 | Grados por nivel y secciones A, B, C… configurables | Hecho, con pruebas |
 | Alumnos, personal y apoderados (con sus hijos) | Hecho, con pruebas |
+| Padre, madre o apoderado desde la ficha del alumno y desde el Excel: se reconoce por su celular (su usuario en la app); los hermanos comparten la misma cuenta | Hecho, con pruebas |
+| Alumnos y personal desde Excel: plantilla para llenar (con desplegables de aula y tipo), subir el archivo (crea o actualiza por código; si una fila tiene un error no entra nada) y descargar la lista | Hecho, con pruebas |
 | Kiosco de asistencia para alumnos y personal | Hecho, con pruebas |
 | Historial de asistencia con descarga para Excel | Hecho, con pruebas |
 | Mensajes al apoderado (ingreso, tardanza, salida, permiso, tarea, conducta, comunicado) | Hecho, con pruebas |
@@ -38,10 +40,11 @@ sigue funcionando sin cambios mientras este se completa.
 | Notificaciones push (Firebase) | Hecho, probado contra un Firebase simulado |
 | WhatsApp (UltraMsg o Meta), Sofía y facturación electrónica SUNAT vía Nubefact, configurables | Hecho, probado contra servicios simulados; falta probar con las cuentas reales |
 | Pagos con recibo y estado de cuenta, conceptos, gastos e inventario | Hecho, con pruebas |
+| Pensiones en línea: el apoderado marca los meses en la app o el portal y paga con Mercado Pago (tarjeta, Yape y otros). Se confirma al instante: por el aviso de Mercado Pago o preguntándole mientras el apoderado espera. Queda un recibo por mes y le llega un mensaje | Hecho, con pruebas; falta probarlo con una cuenta real de Mercado Pago |
 | Visitantes y bitácora de incidencias | Hecho, con pruebas |
 | Asignación de docentes y sus funciones en la API (aulas, notas, tareas, conducta, horario) | Hecho, con pruebas |
 | Importar los datos del sistema anterior (`colegio:importar-anterior`) | Hecho, con pruebas; falta ejecutarlo contra la base real |
-| Prueba sobre MySQL | Pendiente (desarrollado y probado sobre SQLite) |
+| Prueba sobre MySQL | Hecho: la suite completa pasa sobre MySQL 8.0 |
 | Portal web de padres (`/familia`): mensajes y, por cada hijo, carné tamaño DNI con QR, asistencia, notas, tareas, horario, conducta, pagos y comunicados. Solo entra quien ya creó su contraseña en la app | Hecho, con pruebas |
 | Matrícula en línea: el administrador la abre, el apoderado la pide desde la app o el portal y se confirma con el pago (en secretaría o en línea con Mercado Pago) | Hecho, con pruebas; falta probar el pago en línea con una cuenta real de Mercado Pago |
 | Carné tamaño DNI con foto para alumnos, docentes y trabajadores; impresión individual y en lote | Hecho, con pruebas |
@@ -71,7 +74,7 @@ Por defecto usa SQLite (`database/database.sqlite`), sin instalar nada más.
 ### Pruebas
 
 ```bash
-php artisan test        # 202 pruebas
+php artisan test        # 273 pruebas
 ./vendor/bin/pint       # estilo de código
 ```
 
@@ -91,12 +94,16 @@ publicar una versión.
 1. Subir `backend/` al hosting y apuntar el dominio a `backend/public`.
 2. En `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://…` y
    la base MySQL (`DB_CONNECTION=mysql`, `DB_HOST`, `DB_DATABASE`,
-   `DB_USERNAME`, `DB_PASSWORD`).
+   `DB_USERNAME`, `DB_PASSWORD`), `SESSION_SECURE_COOKIE=true`,
+   `SESSION_ENCRYPT=true`, `LOG_LEVEL=warning` y una `COLEGIO_CLAVE_INICIAL`
+   propia (no `123456`). Si el hosting o Cloudflare ponen el https delante,
+   `TRUSTED_PROXIES=*`.
 3. `composer install --no-dev --optimize-autoloader`
 4. `php artisan key:generate` (solo la primera vez)
 5. `php artisan migrate --force --seed`
 6. `php artisan colegio:crear-admin <usuario>`
 7. `php artisan config:cache && php artisan route:cache`
+   y `php artisan colegio:revisar-seguridad`: no debe quedar ningún "CORREGIR".
 8. Programar la cola, que es la que envía las notificaciones push. En el cron
    del hosting, cada minuto:
    `php /ruta/backend/artisan queue:work --stop-when-empty --max-time=50`
@@ -127,7 +134,7 @@ el sistema funciona completo sin ellas.
 | Integración | Qué hace | Qué se necesita |
 |---|---|---|
 | WhatsApp | Cada mensaje al apoderado sale también por WhatsApp | Cuenta de UltraMsg (instancia y token) o de Meta WhatsApp Business (Phone Number ID y token) |
-| Mercado Pago | Los apoderados pagan la matrícula en línea y quedan matriculados al instante | El Access Token de la cuenta de Mercado Pago del colegio. El sistema debe estar publicado con https |
+| Mercado Pago | Los apoderados pagan la matrícula y las pensiones en línea (tarjeta, Yape y otros medios de Mercado Pago). El pago se confirma al instante y se registra con su recibo | El Access Token de la cuenta de Mercado Pago del colegio y un concepto de tipo pensión con su monto. El sistema debe estar publicado con https |
 | Sofía | Recibe cada ingreso y salida y le escribe al apoderado | La dirección y el token que entrega Sofía |
 | SUNAT | Emite la boleta o factura electrónica desde el recibo de un pago | Cuenta de Nubefact: ruta y token, y las series registradas ahí |
 
@@ -135,6 +142,22 @@ Los tokens se guardan cifrados con la `APP_KEY`: si esa clave cambia, hay que
 volver a escribirlos. Los envíos salen por la cola, igual que el push, así que
 necesitan el cron de `queue:work` (ver "Poner en producción"); en desarrollo,
 `php artisan queue:work` en otra terminal.
+
+### Pagos
+
+| Cómo paga la familia | Cómo se entera el sistema |
+|---|---|
+| En secretaría (efectivo, transferencia, Yape o Plin al colegio) | Secretaría lo registra en **Pagos**: sale el recibo y al apoderado le llega un mensaje al instante |
+| En línea, desde la app o el portal (Mercado Pago: tarjeta, Yape y otros) | Solo, al instante, por tres caminos: el aviso automático de Mercado Pago; la página a la que vuelve el apoderado; y, mientras espera en la app o abre sus pagos, el sistema le pregunta a Mercado Pago por ese cobro. Así se confirma aunque el aviso automático se demore |
+
+Un Yape hecho directo al número del colegio no se puede detectar solo: Yape no
+ofrece a los sistemas una forma de consultarlo. Por eso el pago automático pasa
+por Mercado Pago, que acepta Yape en su página de pago.
+
+En línea se cobra el primer concepto activo de tipo **pensión** (su monto es el
+de cada mes). Un mes ya pagado nunca se cobra dos veces: si secretaría lo cobró
+mientras el apoderado pagaba en línea, ese mes no se registra de nuevo y queda
+anotado en el registro del sistema para devolverlo.
 
 ### Cómo está organizado
 
@@ -157,10 +180,18 @@ Base: `/api/v1`. Salvo el login, cada petición lleva
 | Quién | Rutas |
 |---|---|
 | Todos | `POST auth/login` · `POST auth/logout` · `POST auth/clave` · `GET perfil` · `POST dispositivos` |
-| Admin y guardia | `POST asistencia/marcar` · `GET asistencia/hoy` · `GET asistencia/personas?q=` |
+| Admin y guardia | `POST asistencia/marcar` · `GET asistencia/hoy` · `GET asistencia/personas?q=` · `GET alumnos/{id}/apoderados?parentesco=padre\|madre\|apoderado` |
 | Apoderado | `GET hijos` · `GET hijos/{id}/asistencia` · `GET mensajes` · `POST mensajes/{id}/leer` · `POST mensajes/leer-todos` |
 | Alumno y personal | `GET mi/asistencia` |
-| Admin | `admin/grados` · `admin/secciones` · `admin/alumnos` · `admin/personal` · `admin/apoderados` · `admin/permisos` |
+| Admin | `admin/grados` · `admin/secciones` · `admin/alumnos` · `admin/personal` · `admin/apoderados?telefono=&alumno_id=` · `admin/permisos` · `POST admin/alumnos/{id}/apoderados` · `DELETE admin/alumnos/{id}/apoderados/{apoderado}` |
+
+**Padre, madre o apoderado.** El vínculo alumno–apoderado guarda el parentesco
+(`padre`, `madre` o `apoderado`) y cada apoderado se identifica por su celular,
+que es su usuario en la app. Un mismo celular es una sola cuenta: los hermanos
+la comparten. La ficha de un alumno (`admin/alumnos/{id}`) trae sus
+`apoderados` con `parentesco`; `GET hijos` trae, para el apoderado que inició
+sesión, a cada hijo con su `parentesco`. Un apoderado solo puede consultar a
+los alumnos vinculados a su cuenta: con cualquier otro, la API responde 403.
 
 ### Reglas de asistencia
 
@@ -196,10 +227,20 @@ Una sola app para todos los perfiles; al iniciar sesión muestra las pantallas d
 
 | Perfil | Pantallas |
 |---|---|
-| Guardia y admin | Escanear el carné (cámara o código a mano), buscar por nombre para marcar a mano, resumen del día |
+| Administrador | **Inicio**: asistencia del día, alumnos activos, sin apoderado y sin aula. **Alumnos**: por nivel, grado y sección, búsqueda, y la ficha de cada alumno con sus padres o apoderados (llamar, agregar, desvincular) y dar un permiso. Además, todo lo de la puerta |
+| Guardia | Escanear el carné (cámara o código a mano), buscar por nombre para marcar a mano y resumen del día. Al marcar o buscar a un alumno ve quién puede recogerlo (madre, padre o apoderado) y le llama con un toque |
 | Apoderado | Mensajes (ingreso, salida, permisos, tareas, comunicados, pagos) y, por cada hijo: carné tamaño DNI con QR, asistencia, notas, tareas, horario, conducta, pagos y comunicados |
 | Alumno | Carné con su QR, notas, tareas, asistencia, horario, conducta y comunicados |
 | Docente | Sus aulas (registrar notas, publicar tareas, registrar conducta), su horario, su asistencia y su carné |
+
+### Dispositivos
+
+- **Android 7.0 o superior** (casi todos los teléfonos en uso), de 32 y 64 bits.
+- **iPhone y iPad con iOS 15 o superior.** Compilarla para iOS requiere una Mac con Xcode
+  (`flutter build ipa`); el permiso de cámara y las llamadas ya están configurados.
+- **Teléfonos pequeños, letra grande y tablets:** en pantallas anchas el menú pasa al
+  costado y el contenido no se estira; en las pequeñas todo se desplaza. Las pruebas
+  abren la app en una pantalla de 4" con la letra al 130 % y en una tablet de 10".
 
 ### Requisitos
 
@@ -230,8 +271,9 @@ Cuentas de demostración: `porteria` / `Guardia2026` (guardia),
 
 ```bash
 flutter analyze
-flutter test                                 # 19 pruebas con un servidor simulado
-flutter test test/contrato_test.dart --dart-define=API_REAL=http://127.0.0.1:8000/api/v1
+flutter test                                 # 46 pruebas con un servidor simulado
+flutter test test/contrato_test.dart --dart-define=API_REAL=http://127.0.0.1:8000/api/v1 \
+  --dart-define=ADMIN_USUARIO=admin --dart-define=ADMIN_CLAVE=...   # opcional: incluye al administrador
 ```
 
 La última es la prueba de contrato: usa un servidor Laravel de verdad (con los
@@ -242,7 +284,7 @@ una base de desarrollo.
 ### Publicarla
 
 ```bash
-flutter build apk --release --dart-define=API_URL=https://tu-colegio.edu.pe/api/v1
+flutter build apk --release --split-per-abi --dart-define=API_URL=https://tu-colegio.edu.pe/api/v1
 ```
 
 La versión publicada solo acepta `https`. El ícono ya es el escudo del colegio
@@ -321,5 +363,6 @@ El sistema está completo, pero estas cuatro cosas dependen de cuentas del coleg
 4. **Play Store**: crear la llave de firma (arriba) y la cuenta de desarrollador
    de Google Play.
 
-Pendiente técnico: el sistema se desarrolló y probó sobre SQLite; falta correr
-las pruebas una vez sobre MySQL, que es lo que se usa en producción.
+Las pruebas pasan sobre SQLite y sobre MySQL 8.0. Para repetirlas sobre MySQL,
+con una base vacía solo para pruebas:
+`DB_CONNECTION=mysql DB_DATABASE=sistema_escolar_test DB_USERNAME=root php vendor/bin/phpunit`.

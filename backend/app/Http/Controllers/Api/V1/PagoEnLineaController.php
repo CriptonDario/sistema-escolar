@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Services\Matriculas\MatriculaEnLinea;
+use App\Services\Pagos\ConfirmadorDePagos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -16,14 +16,14 @@ use Throwable;
  */
 class PagoEnLineaController extends Controller
 {
-    public function mercadoPago(Request $request, MatriculaEnLinea $matricula): JsonResponse
+    public function mercadoPago(Request $request, ConfirmadorDePagos $confirmador): JsonResponse
     {
         $esPago = in_array('payment', [$request->input('type'), $request->query('topic')], true);
         $id = (string) ($request->input('data.id') ?? $request->query('id') ?? '');
 
         if ($esPago && $id !== '') {
             try {
-                $matricula->procesarPagoExterno($id);
+                $confirmador->procesar($id);
             } catch (Throwable $e) {
                 // Se responde 200 igual: Mercado Pago reintenta y el retorno del apoderado también lo procesa.
                 Log::error('Aviso de Mercado Pago sin procesar', ['pago' => $id, 'motivo' => $e->getMessage()]);

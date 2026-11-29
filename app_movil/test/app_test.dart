@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:app_colegio/componentes/apoderados.dart';
 import 'package:app_colegio/pantallas/apoderado/matricula.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:app_colegio/app.dart';
@@ -169,9 +170,10 @@ void main() {
               'id': 3,
               'codigo': '2SB07',
               'dni': '91749105',
+              'parentesco': 'madre',
               'apoderados': [
-                {'nombres': 'María Pérez', 'telefono': '987654321'},
-                {'nombres': 'Henry Pérez', 'telefono': null},
+                {'id': 1, 'nombres': 'María Pérez', 'telefono': '987654321', 'parentesco': 'madre', 'parentesco_etiqueta': 'Madre'},
+                {'id': 2, 'nombres': 'Henry Pérez', 'telefono': null, 'parentesco': 'padre', 'parentesco_etiqueta': 'Padre'},
               ],
               'nombres': 'Ana',
               'apellidos': 'Pérez',
@@ -253,6 +255,7 @@ void main() {
       expect(find.text('Ana Pérez'), findsOneWidget);
       expect(find.text('2do Secundaria B'), findsOneWidget);
       expect(find.text('Entró a las 07:25 · Puntual'), findsOneWidget);
+      expect(find.text('Eres su madre'), findsOneWidget);
 
       await tester.tap(find.text('Ana Pérez'));
       await tester.pumpAndSettle();
@@ -362,7 +365,7 @@ void main() {
       expect(find.text('CARNÉ DE ALUMNO'), findsOneWidget);
       expect(find.text('PÉREZ ANA'), findsOneWidget);
       expect(find.text('91749105'), findsOneWidget);
-      expect(find.text('MARÍA PÉREZ - HENRY PÉREZ'), findsOneWidget);
+      expect(find.text('MARÍA PÉREZ (MADRE) - HENRY PÉREZ (PADRE)'), findsOneWidget);
       expect(find.text('987654321'), findsOneWidget);
     });
   });
@@ -382,9 +385,25 @@ void main() {
             'mensaje': 'Ana Pérez. Entrada: 07:20',
             'entrada': '07:20',
             'salida': null,
-            'persona': {'tipo': 'alumno', 'codigo': '2SB01', 'nombre': 'Ana Pérez', 'detalle': '2do Secundaria B', 'foto': null},
+            'persona': {
+              'id': 5,
+              'tipo': 'alumno',
+              'codigo': '2SB01',
+              'nombre': 'Ana Pérez',
+              'detalle': '2do Secundaria B',
+              'foto': null,
+              'apoderados': [
+                {'id': 1, 'nombres': 'Carmen Condori', 'telefono': '987654321', 'parentesco': 'madre', 'parentesco_etiqueta': 'Madre'},
+                {'id': 2, 'nombres': 'Dario Moya', 'telefono': '920278687', 'parentesco': 'padre', 'parentesco_etiqueta': 'Padre'},
+              ],
+            },
           };
         });
+      final llamadas = <Uri>[];
+      llamarPorTelefono = (numero) async {
+        llamadas.add(numero);
+        return true;
+      };
 
       await _abrirApp(tester, servidor);
       await _iniciarSesion(tester, usuario: 'porteria', clave: 'Guardia2026');
@@ -399,10 +418,19 @@ void main() {
       expect(find.text('Ana Pérez. Entrada: 07:20'), findsOneWidget);
       expect(find.text('2do Secundaria B · Entrada 07:20'), findsOneWidget);
 
+      // La puerta ve quién puede recogerla y le llama con un toque.
+      expect(find.text('Pueden recogerlo'), findsOneWidget);
+      expect(find.text('Carmen Condori'), findsOneWidget);
+      expect(find.text('Madre · 987654321'), findsOneWidget);
+      expect(find.text('Padre · 920278687'), findsOneWidget);
+      await tester.tap(find.byTooltip('Llamar a Carmen Condori'));
+      expect(llamadas, [Uri(scheme: 'tel', path: '987654321')]);
+
       await tester.enterText(find.widgetWithText(TextField, 'Código del carné'), 'NADA');
       await tester.tap(find.text('Marcar'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Código no reconocido'), findsOneWidget);
+      expect(find.text('Pueden recogerlo'), findsNothing, reason: 'Con un error no se muestran apoderados viejos.');
     });
 
     testWidgets('el escáner solo existe mientras su pestaña está a la vista', (tester) async {
@@ -428,6 +456,48 @@ void main() {
       await tester.tap(find.text('Escanear'));
       await tester.pumpAndSettle();
       expect(find.byType(PantallaEscaner), findsOneWidget);
+    });
+
+    testWidgets('al buscar a un alumno se ve quién puede recogerlo', (tester) async {
+      final servidor = ServidorFalso()
+        ..rutas['POST auth/login'] = ((_) => _login('guardia'))
+        ..rutas['GET asistencia/personas'] = ((_) => {
+          'personas': [
+            {
+              'id': 5,
+              'tipo': 'alumno',
+              'codigo': '2SB01',
+              'nombre': 'Ana Pérez',
+              'detalle': '2do Secundaria B',
+              'entrada': '07:20',
+              'salida': null,
+              'apoderados': [
+                {'id': 1, 'nombres': 'Carmen Condori', 'telefono': '987654321', 'parentesco': 'madre', 'parentesco_etiqueta': 'Madre'},
+              ],
+            },
+            {
+              'id': 6,
+              'tipo': 'alumno',
+              'codigo': '2SB02',
+              'nombre': 'Luis Pérez',
+              'detalle': '2do Secundaria B',
+              'entrada': null,
+              'salida': null,
+              'apoderados': <Object>[],
+            },
+          ],
+        });
+
+      await _abrirApp(tester, servidor);
+      await _iniciarSesion(tester, usuario: 'porteria', clave: 'Guardia2026');
+      await tester.tap(find.text('Buscar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Nombre o código'), 'pérez');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Madre: Carmen Condori'), findsOneWidget);
+      expect(find.textContaining('Sin apoderado registrado'), findsOneWidget);
     });
 
     testWidgets('el guardia no ve pantallas de apoderado', (tester) async {

@@ -147,11 +147,36 @@
         @endif
         @if ($datos['pensiones'] !== [])
         <h2 class="h6 text-uppercase text-muted fw-bold">Pensiones {{ $datos['anio'] }}</h2>
-        <div class="card mb-3"><div class="card-body d-flex flex-wrap gap-2">
-            @foreach ($datos['pensiones'] as $pension)
-                <span class="badge {{ ['pagada' => 'bg-success', 'vencida' => 'bg-danger', 'pendiente' => 'bg-secondary'][$pension['estado']] }}">{{ $pension['nombre'] }}: {{ $pension['estado'] }}</span>
-            @endforeach
-        </div></div>
+        @if ($datos['pago_en_linea'] && collect($datos['pensiones'])->contains(fn ($p) => $p['estado'] !== 'pagada'))
+            {{-- Pagar en línea: se marcan los meses pendientes y se va a la pasarela. --}}
+            <form method="POST" action="{{ route('familia.pensiones.pagar', $alumno) }}" class="card mb-3">
+                @csrf
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        @foreach ($datos['pensiones'] as $pension)
+                            @if ($pension['estado'] === 'pagada')
+                                <span class="badge bg-success align-self-center">{{ $pension['nombre'] }}: pagada</span>
+                            @else
+                                <input type="checkbox" class="btn-check" name="meses[]" value="{{ $pension['mes'] }}" id="mes-{{ $pension['mes'] }}" autocomplete="off" @checked($pension['estado'] === 'vencida')>
+                                <label class="btn btn-sm {{ $pension['estado'] === 'vencida' ? 'btn-outline-danger' : 'btn-outline-secondary' }}" for="mes-{{ $pension['mes'] }}">
+                                    {{ $pension['nombre'] }}{{ $pension['estado'] === 'vencida' ? ' (vencida)' : '' }}
+                                </label>
+                            @endif
+                        @endforeach
+                    </div>
+                    <button type="submit" class="btn btn-primary fw-bold w-100">
+                        <i class="bi bi-credit-card"></i> Pagar en línea los meses marcados · S/ {{ number_format($datos['monto_pension'], 2) }} por mes
+                    </button>
+                    <div class="small text-muted mt-2">Con tarjeta, Yape u otros medios en Mercado Pago. El pago se confirma al instante y te llega un mensaje con el recibo.</div>
+                </div>
+            </form>
+        @else
+            <div class="card mb-3"><div class="card-body d-flex flex-wrap gap-2">
+                @foreach ($datos['pensiones'] as $pension)
+                    <span class="badge {{ ['pagada' => 'bg-success', 'vencida' => 'bg-danger', 'pendiente' => 'bg-secondary'][$pension['estado']] }}">{{ $pension['nombre'] }}: {{ $pension['estado'] }}</span>
+                @endforeach
+            </div></div>
+        @endif
         @endif
         <h2 class="h6 text-uppercase text-muted fw-bold">Pagos del año</h2>
         @forelse ($datos['pagos'] as $pago)

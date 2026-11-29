@@ -75,8 +75,8 @@ class CarnePersonalTest extends TestCase
 
         $this->actingAs(User::factory()->create());
 
-        $this->get('/alumnos')->assertOk()->assertSee('Imprimir todos los carnés');
-        $this->get("/alumnos?seccion_id={$aulaA->id}")->assertOk()->assertSee('Imprimir carnés de esta aula');
+        $this->get('/alumnos')->assertOk()->assertSee('Imprimir carnés');
+        $this->get("/alumnos?seccion_id={$aulaA->id}")->assertOk()->assertSee('Carnés de esta aula');
 
         // Un aula: solo sus alumnos activos.
         $this->get("/carnes?seccion_id={$aulaA->id}")->assertOk()
@@ -164,7 +164,7 @@ class CarnePersonalTest extends TestCase
             ->assertJsonPath('data.carne.nombre', 'Abado Sol')
             ->assertJsonPath('data.carne.detalle', '1ro Primaria A')
             ->assertJsonPath('data.carne.dni', '91749105')
-            ->assertJsonPath('data.carne.apoderados', 'Soledad Huanca')
+            ->assertJsonPath('data.carne.apoderados', 'Soledad Huanca (madre)')
             ->assertJsonPath('data.carne.telefono', '982306579');
     }
 

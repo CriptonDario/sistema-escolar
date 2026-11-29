@@ -171,7 +171,7 @@ class PanelWebTest extends TestCase
         $this->assertSame('ana@colegio.edu.pe', $alumno->user->usuario);
 
         $this->get('/alumnos')->assertOk()->assertSee("D'Angelo, Ana")->assertSee('2do Secundaria B');
-        $this->get('/alumnos?q=nadie')->assertOk()->assertSee('No hay alumnos que mostrar');
+        $this->get('/alumnos?q=nadie')->assertOk()->assertSee('No hay alumnos que coincidan');
 
         // Editar sin marcar "activo" lo da de baja y le cierra la cuenta.
         $this->put("/alumnos/{$alumno->id}", ['codigo' => '2SB01', 'nombres' => 'Ana María', 'apellidos' => "D'Angelo"])

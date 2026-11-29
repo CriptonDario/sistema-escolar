@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../componentes/apoderados.dart';
 import '../../nucleo/api.dart';
 import '../../nucleo/avisos.dart';
 import '../../nucleo/cola_marcas.dart';
@@ -127,6 +128,12 @@ class PantallaEscanerState extends State<PantallaEscaner> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
           child: _Resultado(resultado: _resultado, error: _error, cabeceras: {if (widget.api.token != null) 'Authorization': 'Bearer ${widget.api.token}'}),
         ),
+        // Al marcar a un alumno, la puerta ve quién puede recogerlo.
+        if (_error == null && (_resultado?['persona'] as Map<String, dynamic>?)?['tipo'] == 'alumno')
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: QuienLoRecoge(apoderados: apoderadosDe(_resultado!['persona'] as Map<String, dynamic>)),
+          ),
         ListenableBuilder(
           listenable: widget.cola,
           builder: (context, _) => _EstadoDeLaCola(cola: widget.cola),

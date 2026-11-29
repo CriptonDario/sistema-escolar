@@ -34,6 +34,11 @@ return [
     // cobraron en otro sitio y aquí no hay registro. Vacío = sin límite.
     'pensiones_desde' => env('COLEGIO_PENSIONES_DESDE'),
 
+    // Proxies de confianza (Cloudflare, el balanceador del hosting): "*" o sus
+    // IPs separadas por comas. Vacío = sin proxy. Sin esto, detrás de un proxy
+    // todos parecen venir de la misma IP y el sistema no sabe que hay https.
+    'proxies' => env('TRUSTED_PROXIES'),
+
     // Días que dura una sesión de la app antes de pedir login de nuevo.
     'dias_sesion_app' => (int) env('COLEGIO_DIAS_SESION_APP', 90),
 

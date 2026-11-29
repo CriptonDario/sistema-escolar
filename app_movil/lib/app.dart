@@ -4,6 +4,8 @@ import 'nucleo/api.dart';
 import 'nucleo/perfil.dart';
 import 'nucleo/sesion.dart';
 import 'nucleo/tema.dart';
+import 'pantallas/admin/alumnos.dart';
+import 'pantallas/admin/inicio_admin.dart';
 import 'pantallas/alumno/mas.dart';
 import 'pantallas/apoderado/inicio_apoderado.dart';
 import 'pantallas/apoderado/matricula.dart';
@@ -76,31 +78,27 @@ List<Seccion> seccionesPara(Sesion sesion, {bool conCamara = true}) {
         pantalla: PantallaGestion(api: api, rol: perfil.rol),
       ),
     ],
-    Rol.admin || Rol.guardia => [
-      // El administrador empieza viendo todos los módulos, no la cámara.
-      if (perfil.rol == Rol.admin)
-        Seccion(
-          titulo: 'Gestión',
-          icono: Icons.dashboard_outlined,
-          pantalla: PantallaGestion(api: api, rol: perfil.rol),
-        ),
+    // El administrador: lo del colegio (resumen y alumnos) y además la puerta.
+    Rol.admin => [
       Seccion(
-        titulo: 'Escanear',
-        icono: Icons.qr_code_scanner,
-        pantalla: PantallaEscaner(api: api, cola: sesion.colaDeMarcas, conCamara: conCamara),
-        soloAlVerla: true,
+        titulo: 'Inicio',
+        icono: Icons.dashboard_outlined,
+        pantalla: PantallaInicioAdmin(api: api),
       ),
       Seccion(
-        titulo: 'Buscar',
-        icono: Icons.person_search,
-        pantalla: PantallaBuscar(api: api),
+        titulo: 'Alumnos',
+        icono: Icons.school_outlined,
+        pantalla: PantallaAlumnosAdmin(api: api),
       ),
+      // Todos los módulos del colegio, en un toque.
       Seccion(
-        titulo: 'Hoy',
-        icono: Icons.insights,
-        pantalla: PantallaHoy(api: api),
+        titulo: 'Gestión',
+        icono: Icons.apps_outlined,
+        pantalla: PantallaGestion(api: api, rol: perfil.rol),
       ),
+      ...seccionesDePuerta(sesion, conCamara: conCamara),
     ],
+    Rol.guardia => seccionesDePuerta(sesion, conCamara: conCamara),
     Rol.apoderado => [
       // Lo primero: cómo va el día de cada hijo. Tocar a uno abre su expediente.
       Seccion(
@@ -165,3 +163,24 @@ List<Seccion> seccionesPara(Sesion sesion, {bool conCamara = true}) {
     ],
   };
 }
+
+/// La puerta: escanear el carné, buscar a quien no lo trae y el resumen del día.
+/// La usan el guardia y el administrador.
+List<Seccion> seccionesDePuerta(Sesion sesion, {bool conCamara = true}) => [
+  Seccion(
+    titulo: 'Escanear',
+    icono: Icons.qr_code_scanner,
+    pantalla: PantallaEscaner(api: sesion.api, cola: sesion.colaDeMarcas, conCamara: conCamara),
+    soloAlVerla: true,
+  ),
+  Seccion(
+    titulo: 'Buscar',
+    icono: Icons.person_search,
+    pantalla: PantallaBuscar(api: sesion.api),
+  ),
+  Seccion(
+    titulo: 'Hoy',
+    icono: Icons.insights,
+    pantalla: PantallaHoy(api: sesion.api),
+  ),
+];

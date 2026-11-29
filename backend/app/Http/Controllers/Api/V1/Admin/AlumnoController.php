@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Actions\GuardarAlumno;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\FiltrarAlumnosRequest;
 use App\Http\Requests\GuardarAlumnoRequest;
 use App\Http\Resources\AlumnoResource;
 use App\Models\Alumno;
@@ -16,18 +17,16 @@ class AlumnoController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        $filtros = $request->validate([
-            'q' => ['nullable', 'string', 'max:60'],
-            'seccion_id' => ['nullable', 'integer'],
-            'activo' => ['nullable', 'boolean'],
-        ]);
+        $filtros = $request->validate((new FiltrarAlumnosRequest)->rules() + ['activo' => ['nullable', 'boolean']]);
+
+        // Sin "estado" ni "activo", la API lista a todos (como siempre lo hizo).
+        $filtros['estado'] ??= isset($filtros['activo']) ? ($request->boolean('activo') ? 'activos' : 'baja') : 'todos';
+        $filtros['sin_apoderado'] = $request->boolean('sin_apoderado');
 
         $alumnos = Alumno::query()
-            ->with(['seccion.grado', 'user'])
-            ->when($filtros['q'] ?? null, fn ($q, $texto) => $q->buscar($texto))
-            ->when($filtros['seccion_id'] ?? null, fn ($q, $id) => $q->where('seccion_id', $id))
-            ->when(isset($filtros['activo']), fn ($q) => $q->where('activo', (bool) $filtros['activo']))
-            ->orderBy('apellidos')->orderBy('nombres')
+            ->filtrar($filtros)
+            ->with(['seccion.grado', 'user', 'apoderados'])
+            ->ordenLista($filtros)
             ->paginate(30);
 
         return AlumnoResource::collection($alumnos);
@@ -37,17 +36,17 @@ class AlumnoController extends Controller
     {
         $alumno = $guardar->ejecutar($request->validated());
 
-        return (new AlumnoResource($alumno->load(['seccion.grado', 'user'])))->response()->setStatusCode(201);
+        return (new AlumnoResource($alumno->load(['seccion.grado', 'user', 'apoderados'])))->response()->setStatusCode(201);
     }
 
     public function show(Alumno $alumno): AlumnoResource
     {
-        return new AlumnoResource($alumno->load(['seccion.grado', 'user']));
+        return new AlumnoResource($alumno->load(['seccion.grado', 'user', 'apoderados']));
     }
 
     public function update(GuardarAlumnoRequest $request, Alumno $alumno, GuardarAlumno $guardar): AlumnoResource
     {
-        return new AlumnoResource($guardar->ejecutar($request->validated(), $alumno)->load(['seccion.grado', 'user']));
+        return new AlumnoResource($guardar->ejecutar($request->validated(), $alumno)->load(['seccion.grado', 'user', 'apoderados']));
     }
 
     /** No se borra: su historial de asistencia debe conservarse. Se da de baja. */

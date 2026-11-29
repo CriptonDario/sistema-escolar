@@ -277,6 +277,31 @@ class MatriculaEnLineaTest extends TestCase
         $this->assertSame(1, $this->maria->mensajes()->where('titulo', 'Matrícula confirmada')->count());
     }
 
+    public function test_si_el_grado_no_tiene_secciones_el_aviso_repetido_no_duplica_el_pago(): void
+    {
+        $this->abrir();
+        $this->activarPagoEnLinea();
+        $solicitud = $this->solicitar();
+        Seccion::query()->where('grado_id', $this->segundo->id)->update(['activo' => false]);
+        $this->pagoEnMercadoPago('556', $solicitud->referencia);
+        $this->app['auth']->forgetGuards();
+
+        $this->postJson('/api/v1/pagos/mercadopago', ['type' => 'payment', 'data' => ['id' => '556']])->assertOk();
+        $this->postJson('/api/v1/pagos/mercadopago', ['type' => 'payment', 'data' => ['id' => '556']])->assertOk();
+        $this->get('/matricula/retorno?payment_id=556')->assertOk();
+
+        $this->assertDatabaseCount('pagos', 1);
+        $this->assertDatabaseCount('matriculas', 0);
+        $this->assertTrue($solicitud->refresh()->pendiente());
+
+        // Cuando el colegio reactiva la sección, el siguiente aviso matricula con ese mismo pago.
+        Seccion::query()->where('grado_id', $this->segundo->id)->update(['activo' => true]);
+        $this->postJson('/api/v1/pagos/mercadopago', ['type' => 'payment', 'data' => ['id' => '556']])->assertOk();
+
+        $this->assertDatabaseCount('pagos', 1);
+        $this->assertSame(SolicitudMatricula::MATRICULADO, $solicitud->refresh()->estado);
+    }
+
     public function test_no_basta_con_decir_que_se_pago_el_pago_se_comprueba_con_la_pasarela(): void
     {
         $this->abrir();

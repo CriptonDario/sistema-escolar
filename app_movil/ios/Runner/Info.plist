@@ -32,8 +32,15 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- iOS cierra la app si usa la cámara sin explicar para qué. -->
 	<key>NSCameraUsageDescription</key>
-	<string>La cámara se usa para leer el código QR de los carnés al marcar la entrada y la salida.</string>
+	<string>La cámara se usa para leer el código QR del carné y registrar la asistencia en la puerta.</string>
+	<!-- Lo que la app abre fuera de ella: llamar a un apoderado y el pago en el navegador. -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+		<string>https</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

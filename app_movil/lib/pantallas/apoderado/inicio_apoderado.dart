@@ -219,6 +219,11 @@ class _TarjetaDeHijo extends StatelessWidget {
                         Text('$nombres $apellidos', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: Marca.texto)),
                         const SizedBox(height: 2),
                         Text((hijo['aula'] as String?) ?? 'Sin aula', style: const TextStyle(color: Marca.textoSuave)),
+                        Text(switch (hijo['parentesco']) {
+                          'madre' => 'Eres su madre',
+                          'padre' => 'Eres su padre',
+                          _ => 'Eres su apoderado',
+                        }, style: const TextStyle(color: Marca.textoSuave, fontSize: 13)),
                       ],
                     ),
                   ),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../componentes/apoderados.dart';
 import '../../componentes/carga.dart';
 import '../../nucleo/api.dart';
 import '../../nucleo/tema.dart';
@@ -102,15 +103,24 @@ class _PantallaBuscarState extends State<PantallaBuscar> {
                       child: ListTile(
                         leading: Icon(p['tipo'] == 'alumno' ? Icons.school : Icons.badge, color: Marca.primario),
                         title: Text(p['nombre'] as String, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text('${p['codigo']} · ${p['detalle'] ?? ''}\n$estado'),
+                        subtitle: Text(
+                          [
+                            '${p['codigo']} · ${p['detalle'] ?? ''}',
+                            estado,
+                            // Quién puede recogerlo, para el alumno que sale sin su carné.
+                            if (p['tipo'] == 'alumno')
+                              apoderadosDe(p).isEmpty ? 'Sin apoderado registrado' : apoderadosEnUnaLinea(apoderadosDe(p)),
+                          ].join('\n'),
+                        ),
                         isThreeLine: true,
                         trailing: salida != null
                             ? null
+                            // Tamaño fijo: el tema da a los botones todo el ancho, y al lado de un ListTile no cabe.
                             : FilledButton.tonal(
-                                // El tema hace los botones de ancho completo; aquí va dentro de una fila.
-                                style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                                style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
                                 onPressed: () => _marcar(p),
-                                child: Text(entrada == null ? 'Entrada' : 'Salida')),
+                                child: Text(entrada == null ? 'Entrada' : 'Salida'),
+                              ),
                       ),
                     );
                   },

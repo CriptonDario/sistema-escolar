@@ -15,6 +15,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Events\ConnectionEstablished;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -38,6 +40,12 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $proxies = config('colegio.proxies');
+
+        if (is_string($proxies) && $proxies !== '') {
+            TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
+
         // En las columnas polimórficas se guarda un alias corto y estable, no
         // el nombre de la clase: renombrar una clase no rompe los datos.
         Relation::enforceMorphMap([
@@ -48,9 +56,21 @@ class AppServiceProvider extends ServiceProvider
 
         // Tope de peticiones a la API: por sesión de la app (cada teléfono tiene el
         // suyo) o, sin sesión, por dirección. Frena abusos sin estorbar el uso normal.
-        RateLimiter::for('api', fn (Request $request) => $request->bearerToken()
-            ? Limit::perMinute(240)->by('token:'.sha1($request->bearerToken()))
-            : Limit::perMinute(60)->by('ip:'.$request->ip()));
+        // Un token inventado no abre un tope nuevo: solo cuenta si es de un usuario real.
+        RateLimiter::for('api', function (Request $request) {
+            $usuario = $request->user('sanctum');
+
+            if ($usuario === null) {
+                return Limit::perMinute(60)->by('ip:'.$request->ip());
+            }
+
+            // Cada sesión (token) de la app tiene su tope: dos tablets con la
+            // misma cuenta en la puerta no se frenan entre sí.
+            $token = $usuario->currentAccessToken();
+            $sesion = $token instanceof PersonalAccessToken ? 'token:'.$token->getKey() : 'user:'.$usuario->getAuthIdentifier();
+
+            return Limit::perMinute(240)->by($sesion);
+        });
 
         // Nombre, logo y color del colegio, disponibles en todas las pantallas.
         View::composer('*', fn ($vista) => $vista->with('marca', $this->app->make(Marca::class)));
