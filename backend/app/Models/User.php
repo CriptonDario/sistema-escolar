@@ -20,7 +20,7 @@ class User extends Authenticatable
 
     protected $fillable = ['nombre', 'usuario', 'password', 'rol', 'debe_cambiar_clave', 'activo'];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'clave_inicial', 'remember_token'];
 
     protected $attributes = ['activo' => true, 'debe_cambiar_clave' => false, 'remember_token' => null];
 
@@ -28,6 +28,8 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            // Cifrada con la APP_KEY; solo existe mientras debe_cambiar_clave.
+            'clave_inicial' => 'encrypted',
             'rol' => Rol::class,
             'debe_cambiar_clave' => 'boolean',
             'activo' => 'boolean',

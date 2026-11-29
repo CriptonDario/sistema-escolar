@@ -12,12 +12,27 @@
 
 return [
 
+    // Datos de contacto que aparecen en la política de privacidad (/privacidad),
+    // a donde las familias escriben para pedir sus datos o eliminar su cuenta.
+    'contacto' => [
+        'correo' => env('COLEGIO_CONTACTO_CORREO'),
+        'telefono' => env('COLEGIO_CONTACTO_TELEFONO'),
+        'direccion' => env('COLEGIO_DIRECCION'),
+    ],
+
     // Carpeta "uploads" del sistema anterior: de ahí el importador copia las fotos.
     'anterior_fotos' => env('ANTERIOR_RUTA_FOTOS'),
 
-    // Contraseña con la que nace toda cuenta de alumno, personal o apoderado.
+    // Contraseña con la que nace una cuenta de alumno, personal o apoderado.
+    // Vacía (lo recomendado): cada cuenta recibe una clave propia al azar, que
+    // secretaría entrega impresa. Con un valor, todas nacen con ese mismo.
     // Quien entra con ella está obligado a cambiarla antes de usar el sistema.
-    'clave_inicial' => env('COLEGIO_CLAVE_INICIAL', '123456'),
+    'clave_inicial' => env('COLEGIO_CLAVE_INICIAL'),
+
+    // Primer mes (AAAA-MM) desde el que se lleva el control de pensiones en este
+    // sistema. Los meses anteriores sin pago no se marcan como vencidos: se
+    // cobraron en otro sitio y aquí no hay registro. Vacío = sin límite.
+    'pensiones_desde' => env('COLEGIO_PENSIONES_DESDE'),
 
     // Proxies de confianza (Cloudflare, el balanceador del hosting): "*" o sus
     // IPs separadas por comas. Vacío = sin proxy. Sin esto, detrás de un proxy

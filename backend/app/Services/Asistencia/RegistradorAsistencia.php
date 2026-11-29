@@ -56,8 +56,9 @@ class RegistradorAsistencia
             throw CodigoNoReconocido::inexistente();
         }
 
-        $alumno = Alumno::query()->activos()->where('codigo', $codigo)->first();
-        $personal = Personal::query()->activos()->where('codigo', $codigo)->first();
+        // Escrito a mano puede venir en minúsculas: "demo-alu1" es "DEMO-ALU1".
+        $alumno = Alumno::query()->activos()->whereRaw('UPPER(codigo) = ?', [mb_strtoupper($codigo)])->first();
+        $personal = Personal::query()->activos()->whereRaw('UPPER(codigo) = ?', [mb_strtoupper($codigo)])->first();
 
         // Un mismo código en las dos tablas: nada permite saber a quién se le
         // está marcando, así que no se adivina.

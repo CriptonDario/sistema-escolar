@@ -7,13 +7,14 @@ import 'nucleo/tema.dart';
 import 'pantallas/admin/alumnos.dart';
 import 'pantallas/admin/inicio_admin.dart';
 import 'pantallas/alumno/mas.dart';
-import 'pantallas/apoderado/hijos.dart';
+import 'pantallas/apoderado/inicio_apoderado.dart';
 import 'pantallas/apoderado/matricula.dart';
 import 'pantallas/apoderado/mensajes.dart';
 import 'pantallas/cambiar_clave.dart';
 import 'pantallas/carne.dart';
 import 'pantallas/docente/aulas.dart';
 import 'pantallas/expediente/vistas.dart';
+import 'pantallas/gestion.dart';
 import 'pantallas/inicio.dart';
 import 'pantallas/login.dart';
 import 'pantallas/puerta/buscar.dart';
@@ -33,9 +34,13 @@ class AppColegio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Colegio',
+      title: 'Rabí Olam',
       debugShowCheckedModeBanner: false,
       theme: temaDelColegio(),
+      // Calendario, botón de volver y contadores en español, sea cual sea el idioma del teléfono.
+      locale: const Locale('es'),
+      supportedLocales: const [Locale('es')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: ListenableBuilder(
         listenable: sesion,
         builder: (context, _) {
@@ -66,6 +71,13 @@ List<Seccion> seccionesPara(Sesion sesion, {bool conCamara = true}) {
   final perfil = sesion.perfil;
 
   return switch (perfil.rol) {
+    Rol.direccion => [
+      Seccion(
+        titulo: 'Gestión',
+        icono: Icons.dashboard_outlined,
+        pantalla: PantallaGestion(api: api, rol: perfil.rol),
+      ),
+    ],
     // El administrador: lo del colegio (resumen y alumnos) y además la puerta.
     Rol.admin => [
       Seccion(
@@ -78,19 +90,26 @@ List<Seccion> seccionesPara(Sesion sesion, {bool conCamara = true}) {
         icono: Icons.school_outlined,
         pantalla: PantallaAlumnosAdmin(api: api),
       ),
-      ...seccionesDePuerta(api, conCamara: conCamara),
+      // Todos los módulos del colegio, en un toque.
+      Seccion(
+        titulo: 'Gestión',
+        icono: Icons.apps_outlined,
+        pantalla: PantallaGestion(api: api, rol: perfil.rol),
+      ),
+      ...seccionesDePuerta(sesion, conCamara: conCamara),
     ],
-    Rol.guardia => seccionesDePuerta(api, conCamara: conCamara),
+    Rol.guardia => seccionesDePuerta(sesion, conCamara: conCamara),
     Rol.apoderado => [
+      // Lo primero: cómo va el día de cada hijo. Tocar a uno abre su expediente.
+      Seccion(
+        titulo: 'Inicio',
+        icono: Icons.home_outlined,
+        pantalla: PantallaInicioApoderado(api: api, colegio: sesion.colegio, nombre: perfil.nombre),
+      ),
       Seccion(
         titulo: 'Mensajes',
         icono: Icons.mark_chat_unread_outlined,
         pantalla: PantallaMensajes(api: api),
-      ),
-      Seccion(
-        titulo: 'Mis hijos',
-        icono: Icons.family_restroom,
-        pantalla: PantallaHijos(api: api, colegio: sesion.colegio),
       ),
       Seccion(
         titulo: 'Matrícula',
@@ -142,33 +161,26 @@ List<Seccion> seccionesPara(Sesion sesion, {bool conCamara = true}) {
         pantalla: PantallaCarne(sesion: sesion, codigo: perfil.codigo),
       ),
     ],
-    Rol.direccion => [
-      Seccion(
-        titulo: 'Inicio',
-        icono: Icons.home_outlined,
-        pantalla: PantallaSinFunciones(rol: perfil.rol),
-      ),
-    ],
   };
 }
 
 /// La puerta: escanear el carné, buscar a quien no lo trae y el resumen del día.
 /// La usan el guardia y el administrador.
-List<Seccion> seccionesDePuerta(Api api, {bool conCamara = true}) => [
+List<Seccion> seccionesDePuerta(Sesion sesion, {bool conCamara = true}) => [
   Seccion(
     titulo: 'Escanear',
     icono: Icons.qr_code_scanner,
-    pantalla: PantallaEscaner(api: api, conCamara: conCamara),
+    pantalla: PantallaEscaner(api: sesion.api, cola: sesion.colaDeMarcas, conCamara: conCamara),
     soloAlVerla: true,
   ),
   Seccion(
     titulo: 'Buscar',
     icono: Icons.person_search,
-    pantalla: PantallaBuscar(api: api),
+    pantalla: PantallaBuscar(api: sesion.api),
   ),
   Seccion(
     titulo: 'Hoy',
     icono: Icons.insights,
-    pantalla: PantallaHoy(api: api),
+    pantalla: PantallaHoy(api: sesion.api),
   ),
 ];

@@ -27,9 +27,17 @@ class EstadoDeCuenta
             ->filter(fn (Pago $pago) => $pago->concepto->tipo === TipoConcepto::Pension && $pago->mes !== null)
             ->pluck('mes')->all();
 
+        $desde = $this->ajustes->pensionesDesde();
         $pensiones = [];
         foreach ($this->mesesDePension() as $mes) {
             $pagada = in_array($mes, $mesesPagados, true);
+
+            // Antes de empezar a usar el sistema no hay registro: un mes sin pago
+            // no es una deuda. Lo que sí se pagó se sigue mostrando.
+            if (! $pagada && $desde !== null && sprintf('%04d-%02d', $anio, $mes) < $desde) {
+                continue;
+            }
+
             $vencida = ! $pagada && ($anio < now()->year || ($anio === now()->year && $mes < now()->month));
 
             $pensiones[] = [
@@ -43,6 +51,8 @@ class EstadoDeCuenta
             'anio' => $anio,
             'total_pagado' => round($pagos->sum('monto'), 2),
             'pensiones' => $pensiones,
+            // Solo si el control todavía no cubre todo ese año: para avisarlo.
+            'pensiones_desde' => $this->avisoDeInicio($desde, $anio),
             'pensiones_vencidas' => count(array_filter($pensiones, fn ($p) => $p['estado'] === 'vencida')),
             'pagos' => $pagos->map(fn (Pago $pago) => [
                 'recibo' => $pago->numeroRecibo(),
@@ -52,6 +62,18 @@ class EstadoDeCuenta
                 'metodo' => $pago->metodo->value,
             ])->values()->all(),
         ];
+    }
+
+    /** "marzo de 2027", cuando algún mes de pensión de ese año es anterior al inicio del control. */
+    private function avisoDeInicio(?string $desde, int $anio): ?string
+    {
+        if ($desde === null || sprintf('%04d-%02d', $anio, $this->mesesDePension()[0]) >= $desde) {
+            return null;
+        }
+
+        [$anioInicio, $mesInicio] = explode('-', $desde);
+
+        return mb_strtolower(Pago::MESES[(int) $mesInicio]).' de '.$anioInicio;
     }
 
     /**

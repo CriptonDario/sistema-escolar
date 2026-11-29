@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../componentes/pantalla_adaptable.dart';
 
 import '../../nucleo/api.dart';
+import '../../nucleo/tema.dart';
 import 'vistas.dart';
 
 /// El expediente de un hijo, en pestañas. Lo abre el apoderado al tocar a su hijo.
@@ -27,9 +28,11 @@ class PantallaExpediente extends StatelessWidget {
           title: Text(nombre),
           bottom: const TabBar(
             isScrollable: true,
-            labelColor: Colors.white,
-            unselectedLabelColor: Color(0xB3FFFFFF),
-            indicatorColor: Colors.white,
+            tabAlignment: TabAlignment.start,
+            labelColor: Marca.primario,
+            unselectedLabelColor: Marca.textoSuave,
+            indicatorColor: Marca.primario,
+            labelStyle: TextStyle(fontWeight: FontWeight.w700),
             tabs: [
               Tab(text: 'Asistencia'),
               Tab(text: 'Carné'),

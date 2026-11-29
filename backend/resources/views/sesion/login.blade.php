@@ -21,7 +21,7 @@
                 <i class="bi bi-mortarboard-fill sin-escudo"></i>
             @endif
             <h2>{{ $marca->nombre }}</h2>
-            <div class="pano-sub">Asistencia y control de acceso, en tiempo real.</div>
+            <div class="pano-sub">Asistencia, notas, pagos y comunicados en un solo lugar.</div>
             <div class="pano-feature"><i class="bi bi-qr-code-scan"></i> Entradas y salidas con carné QR en la puerta</div>
             <div class="pano-feature"><i class="bi bi-phone"></i> Mensajes a los apoderados en la app del colegio</div>
             <div class="pano-feature"><i class="bi bi-graph-up-arrow"></i> Reportes y asistencia del día en un vistazo</div>
@@ -47,7 +47,7 @@
                         </div>
                     @endif
 
-                    <form action="{{ route('login') }}" method="POST">
+                    <form action="{{ route('login') }}" method="POST" id="form-ingreso">
                         @csrf
                         <div class="form-floating mb-3">
                             <input type="text" name="usuario" id="usuario" class="form-control" value="{{ old('usuario') }}"
@@ -60,8 +60,12 @@
                                    placeholder="Contraseña" autocomplete="current-password" maxlength="100" required>
                             <label for="clave"><i class="bi bi-lock me-1"></i> Contraseña</label>
                         </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="ver-clave">
+                            <label class="form-check-label" for="ver-clave">Mostrar contraseña</label>
+                        </div>
                         <div class="d-grid">
-                            <button type="submit" class="btn btn-primary btn-lg fw-bold">
+                            <button type="submit" id="boton-ingreso" class="btn btn-primary btn-lg fw-bold">
                                 <i class="bi bi-box-arrow-in-right me-1"></i> Ingresar
                             </button>
                         </div>
@@ -82,4 +86,19 @@
         </div>
     </div>
 </div>
+<script>
+    document.getElementById('ver-clave').addEventListener('change', function () {
+        document.getElementById('clave').type = this.checked ? 'text' : 'password';
+    });
+    // Un solo envío: con internet lento, tocar dos veces cortaba el ingreso.
+    (function () {
+        var boton = document.getElementById('boton-ingreso'), original = boton.innerHTML;
+        document.getElementById('form-ingreso').addEventListener('submit', function () {
+            document.getElementById('clave').type = 'password';
+            boton.disabled = true;
+            boton.textContent = 'Ingresando…';
+        });
+        window.addEventListener('pageshow', function () { boton.disabled = false; boton.innerHTML = original; });
+    })();
+</script>
 @endsection

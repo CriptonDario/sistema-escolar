@@ -81,7 +81,7 @@ class _PantallaLoginState extends State<PantallaLogin> {
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'Asistencia y control de acceso, en tiempo real.',
+                    'Asistencia, notas, pagos y comunicados.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Color(0xC7FFFFFF), fontSize: 14),
                   ),

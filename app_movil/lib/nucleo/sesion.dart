@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'almacen.dart';
 import 'api.dart';
+import 'cola_marcas.dart';
 import 'perfil.dart';
 
 /// La sesión abierta en este teléfono. Las pantallas la escuchan: cuando
@@ -16,8 +17,13 @@ class Sesion extends ChangeNotifier {
   final Api api;
   final Almacen almacen;
 
+  /// Marcas de portería guardadas sin internet. Vive con la sesión (no con la
+  /// pantalla) para que no se pierdan al cambiar de pestaña.
+  late final ColaDeMarcas colaDeMarcas = ColaDeMarcas(api: api, almacen: almacen);
+
   Perfil? _perfil;
-  String _colegio = 'Mi colegio';
+  // El nombre real llega del servidor al entrar; antes (en el login) va este.
+  String _colegio = 'I.E.P. Rabí Olam';
   bool _lista = false;
 
   /// Ya se revisó si había una sesión guardada.
@@ -39,8 +45,7 @@ class Sesion extends ChangeNotifier {
   }
 
   Future<void> iniciar(String usuario, String clave) async {
-    final datos =
-        await api.post('auth/login', {'usuario': usuario.trim(), 'clave': clave, 'dispositivo': 'App del colegio'}) as Map<String, dynamic>;
+    final datos = await api.post('auth/login', {'usuario': usuario.trim(), 'clave': clave, 'dispositivo': 'App del colegio'}) as Map<String, dynamic>;
 
     api.token = datos['token'] as String;
     _perfil = Perfil.desdeJson(datos['perfil'] as Map<String, dynamic>);
@@ -68,6 +73,8 @@ class Sesion extends ChangeNotifier {
   Future<void> _persistir() => almacen.guardar(_clave, {'token': api.token, 'perfil': perfil.aJson(), 'colegio': _colegio});
 
   Future<void> _olvidar() async {
+    // Lo pendiente queda guardado y sale cuando portería vuelva a entrar.
+    colaDeMarcas.detener();
     api.token = null;
     _perfil = null;
     await almacen.borrar(_clave);

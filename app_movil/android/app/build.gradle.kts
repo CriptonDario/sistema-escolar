@@ -35,6 +35,7 @@ android {
     }
 
     defaultConfig {
+        // Identificador en Play Store (android/publicacion.properties). NO se puede cambiar después de publicar.
         applicationId = datoDePublicacion("applicationId")
         manifestPlaceholders["nombreApp"] = datoDePublicacion("nombre")
         // You can update the following values to match your application needs.

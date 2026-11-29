@@ -10,8 +10,10 @@ use App\Models\Personal;
 use App\Services\Asistencia\RegistradorAsistencia;
 use App\Services\Visitas\PasesDeVisita;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Registro de asistencia desde la app o el kiosco. Solo admin y guardia.
@@ -21,7 +23,22 @@ class AsistenciaController extends Controller
     /** Marca la entrada o la salida de quien presenta su carné. */
     public function marcar(Request $request, RegistradorAsistencia $registrador, PasesDeVisita $pases): JsonResponse
     {
-        $datos = $request->validate(['codigo' => ['required', 'string', 'max:20']]);
+        $datos = $request->validate([
+            'codigo' => ['required', 'string', 'max:20'],
+            // Marca guardada sin conexión: cuántos segundos hace que se escaneó.
+            // Se manda el tiempo transcurrido y no la hora del teléfono, porque
+            // el reloj del teléfono puede estar mal; el del servidor manda.
+            'hace_segundos' => ['nullable', 'integer', 'min:0', 'max:43200'],
+        ], [
+            'hace_segundos.max' => 'Esta marca tiene más de 12 horas sin enviarse y ya no se puede registrar.',
+        ]);
+
+        $momento = CarbonImmutable::now()->subSeconds((int) ($datos['hace_segundos'] ?? 0));
+        if (! $momento->isToday()) {
+            throw ValidationException::withMessages([
+                'hace_segundos' => 'Esta marca es de un día anterior y ya no se puede registrar desde la puerta.',
+            ]);
+        }
 
         // Un pase de visitante no es asistencia: marca la salida de esa visita.
         if ($pases->esPase($datos['codigo'])) {
@@ -33,7 +50,7 @@ class AsistenciaController extends Controller
             ]]);
         }
 
-        $resultado = $registrador->marcar($datos['codigo'], $request->user());
+        $resultado = $registrador->marcar($datos['codigo'], $request->user(), $momento);
 
         return response()->json([
             'evento' => $resultado->evento->value,
@@ -104,13 +121,18 @@ class AsistenciaController extends Controller
     {
         $esAlumno = $persona instanceof Alumno;
 
+        // Dirección protegida de la foto (la app la pide con su token), para que
+        // el portero compare la cara con quien trae el carné. Null si no tiene.
+        $foto = $persona->foto === null ? null
+            : route($esAlumno ? 'api.alumnos.foto' : 'api.personal.foto', $persona).'?v='.$persona->updated_at?->timestamp;
+
         return [
             'id' => $persona->id,
             'tipo' => $esAlumno ? 'alumno' : 'personal',
             'codigo' => $persona->codigo,
             'nombre' => $persona->nombreCompleto(),
             'detalle' => $esAlumno ? $persona->aula() : $persona->cargo,
-            'foto' => $persona->foto,
+            'foto' => $foto,
             // Quién puede recogerlo: la puerta lo ve al instante, sin otra consulta.
             'apoderados' => $esAlumno ? $persona->loadMissing('apoderados')->apoderadosParaMostrar() : [],
         ];

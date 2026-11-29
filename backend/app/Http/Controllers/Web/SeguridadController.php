@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Auditoria;
 use App\Models\User;
+use App\Services\Cuentas\ClaveInicial;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -26,7 +27,7 @@ class SeguridadController extends Controller
             'bloqueosHoy' => Auditoria::query()->where('evento', 'login_bloqueado')->whereDate('created_at', today())->count(),
             // Cuentas que siguen con la contraseña inicial: nadie las ha activado todavía.
             'sinActivar' => User::query()->where(['debe_cambiar_clave' => true, 'activo' => true])->count(),
-            'conContrasenaInicialDebil' => config('colegio.clave_inicial') === '123456',
+            'conContrasenaInicialDebil' => ClaveInicial::fija() !== null,
         ]);
     }
 }

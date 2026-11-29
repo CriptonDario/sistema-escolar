@@ -203,6 +203,8 @@ void main() {
 
       await _abrirApp(tester, servidor);
       await _iniciarSesion(tester);
+      await tester.tap(find.text('Mensajes'));
+      await tester.pumpAndSettle();
 
       expect(find.text('Ingresó al colegio'), findsOneWidget);
       expect(find.text('Ana Pérez ingresó al colegio a las 07:25 (10/03/2026).'), findsOneWidget);
@@ -249,11 +251,10 @@ void main() {
       await _abrirApp(tester, servidor);
       await _iniciarSesion(tester);
 
-      await tester.tap(find.text('Mis hijos').last);
-      await tester.pumpAndSettle();
+      // El Inicio muestra a cada hijo con cómo va su día.
       expect(find.text('Ana Pérez'), findsOneWidget);
       expect(find.text('2do Secundaria B'), findsOneWidget);
-      expect(find.text('Ingresó a las 07:25'), findsOneWidget);
+      expect(find.text('Entró a las 07:25 · Puntual'), findsOneWidget);
       expect(find.text('Eres su madre'), findsOneWidget);
 
       await tester.tap(find.text('Ana Pérez'));
@@ -352,8 +353,6 @@ void main() {
       await _abrirApp(tester, servidor);
       await _iniciarSesion(tester);
 
-      await tester.tap(find.text('Mis hijos').last);
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Ana Pérez'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Carné'));
@@ -409,7 +408,7 @@ void main() {
       await _abrirApp(tester, servidor);
       await _iniciarSesion(tester, usuario: 'porteria', clave: 'Guardia2026');
 
-      expect(find.text('Acerca el carné a la cámara'), findsOneWidget);
+      expect(find.text('Listo para marcar'), findsOneWidget);
 
       await tester.enterText(find.widgetWithText(TextField, 'Código del carné'), '2sb01 ');
       await tester.tap(find.text('Marcar'));

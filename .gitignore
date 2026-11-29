@@ -10,7 +10,8 @@ config/secrets.php
 # ==========================================
 # PHP
 # ==========================================
-vendor/
+/vendor/
+/backend/vendor/
 composer.phar
 
 # ==========================================
@@ -26,6 +27,11 @@ log/
 tmp/
 temp/
 cache/
+# Laravel necesita que estas carpetas existan (su contenido lo ignora el
+# .gitignore que hay dentro de cada una). Sin ellas, `composer install` falla.
+!backend/bootstrap/cache/
+!backend/storage/framework/cache/
+!backend/storage/logs/
 
 # ==========================================
 # BACKUPS

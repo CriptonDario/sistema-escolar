@@ -44,7 +44,7 @@ class TareaController extends Controller
             'tipo' => ['required', Rule::enum(TipoTarea::class)],
             'titulo' => ['required', 'string', 'max:120'],
             'descripcion' => ['nullable', 'string', 'max:2000'],
-            'fecha_entrega' => ['required', 'date_format:Y-m-d'],
+            'fecha_entrega' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
         ]);
 
         $publicar->ejecutar($datos, $request->user());

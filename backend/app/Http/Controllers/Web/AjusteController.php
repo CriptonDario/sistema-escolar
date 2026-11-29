@@ -29,6 +29,7 @@ class AjusteController extends Controller
             'opcionesPeriodos' => Periodos::opciones(),
             'horaEntrada' => $ajustes->horaEntrada(),
             'tolerancia' => $ajustes->toleranciaMinutos(),
+            'pensionesDesde' => $ajustes->pensionesDesde(),
             'minutosSalida' => $ajustes->minutosMinimosParaSalida(),
         ]);
     }
@@ -43,6 +44,7 @@ class AjusteController extends Controller
             'tolerancia_minutos' => ['required', 'integer', 'between:0,120'],
             'minutos_minimos_para_salida' => ['required', 'integer', 'between:0,600'],
             'periodos_por_anio' => ['required', 'integer', 'in:2,3,4'],
+            'pensiones_desde' => ['nullable', 'date_format:Y-m'],
             'escalas' => ['required', 'array:inicial,primaria,secundaria'],
             'escalas.*' => ['required', Rule::enum(EscalaCalificacion::class)],
         ], [
@@ -52,6 +54,11 @@ class AjusteController extends Controller
 
         foreach (['nombre_colegio', 'color_primario', 'hora_entrada', 'tolerancia_minutos', 'minutos_minimos_para_salida', 'periodos_por_anio'] as $clave) {
             $ajustes->guardar($clave, (string) $datos[$clave]);
+        }
+
+        // Solo si el formulario lo trae: vacío vuelve al valor de la instalación.
+        if ($request->has('pensiones_desde')) {
+            $ajustes->guardar('pensiones_desde', $datos['pensiones_desde'] ?? null);
         }
 
         foreach ($datos['escalas'] as $nivel => $escala) {

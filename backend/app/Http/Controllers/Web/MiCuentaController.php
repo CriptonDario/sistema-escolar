@@ -23,7 +23,7 @@ class MiCuentaController extends Controller
             'clave_nueva.confirmed' => 'Las contraseñas nuevas no coinciden.',
         ]);
 
-        $request->user()->forceFill(['password' => $datos['clave_nueva']])->save();
+        $request->user()->forceFill(['password' => $datos['clave_nueva'], 'clave_inicial' => null])->save();
 
         // Cierra las sesiones abiertas en otros navegadores.
         Auth::logoutOtherDevices($datos['clave_nueva']);

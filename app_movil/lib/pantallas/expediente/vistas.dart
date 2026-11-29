@@ -350,6 +350,9 @@ class VistaPagos extends StatelessWidget {
         final pensiones = (datos['pensiones'] as List).cast<Map<String, dynamic>>();
         final pagos = (datos['pagos'] as List).cast<Map<String, dynamic>>();
         final vencidas = datos['pensiones_vencidas'] as int;
+        // "marzo de 2027": los meses anteriores no se controlan en este sistema.
+        final desde = datos['pensiones_desde'] as String?;
+        final sinControl = pensiones.isEmpty && desde != null;
         // Solo el apoderado paga en línea, y si queda algún mes por pagar.
         final puedePagar =
             datos['pago_en_linea'] == true && datos['monto_pension'] != null && pensiones.any((p) => p['estado'] != 'pagada');
@@ -362,11 +365,19 @@ class VistaPagos extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
-                    Icon(vencidas > 0 ? Icons.warning_amber : Icons.verified, color: vencidas > 0 ? Marca.primario : Marca.exito, size: 32),
+                    Icon(
+                      vencidas > 0 ? Icons.warning_amber : (sinControl ? Icons.info_outline : Icons.verified),
+                      color: vencidas > 0 ? Marca.primario : (sinControl ? Marca.textoSuave : Marca.exito),
+                      size: 32,
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        vencidas > 0 ? '$vencidas pensión(es) vencida(s)' : 'Pensiones al día',
+                        switch (vencidas) {
+                          0 => sinControl ? 'El control de pensiones empieza en $desde' : 'Pensiones al día',
+                          1 => '1 pensión vencida',
+                          _ => '$vencidas pensiones vencidas',
+                        },
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                       ),
                     ),
@@ -374,43 +385,50 @@ class VistaPagos extends StatelessWidget {
                 ),
               ),
             ),
-            TituloDeBloque('Pensiones ${datos['anio']}'),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final p in pensiones)
-                      Etiqueta(
-                        p['nombre'] as String,
-                        color: switch (p['estado']) {
-                          'pagada' => Marca.exito,
-                          'vencida' => Marca.primario,
-                          _ => Marca.textoSuave,
-                        },
-                      ),
-                  ],
+            if (!sinControl) ...[
+              TituloDeBloque('Pensiones ${datos['anio']}'),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final p in pensiones)
+                        Etiqueta(
+                          p['nombre'] as String,
+                          color: switch (p['estado']) {
+                            'pagada' => Marca.exito,
+                            'vencida' => Marca.primario,
+                            _ => Marca.textoSuave,
+                          },
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
-              child: Text('Verde: pagada · Rojo: vencida · Gris: por vencer', style: TextStyle(color: Marca.textoSuave, fontSize: 12)),
-            ),
-            if (puedePagar) ...[
-              const SizedBox(height: 12),
-              PagarPensiones(
-                // Si cambian los meses por pagar (por ejemplo, tras pagar
-                // algunos), la tarjeta empieza de nuevo con lo que queda.
-                key: ValueKey(pensiones.where((p) => p['estado'] != 'pagada').map((p) => '${p['mes']}:${p['estado']}').join(',')),
-                api: api,
-                prefijo: prefijo,
-                pensiones: pensiones,
-                montoPorMes: (datos['monto_pension'] as num).toDouble(),
-                alPagar: recargar,
+              const Padding(
+                padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
+                child: Text('Verde: pagada · Rojo: vencida · Gris: por vencer', style: TextStyle(color: Marca.textoSuave, fontSize: 12)),
               ),
+              if (desde != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+                  child: Text('El control de pensiones empieza en $desde.', style: const TextStyle(color: Marca.textoSuave, fontSize: 12)),
+                ),
+              if (puedePagar) ...[
+                const SizedBox(height: 12),
+                PagarPensiones(
+                  // Si cambian los meses por pagar (por ejemplo, tras pagar
+                  // algunos), la tarjeta empieza de nuevo con lo que queda.
+                  key: ValueKey(pensiones.where((p) => p['estado'] != 'pagada').map((p) => '${p['mes']}:${p['estado']}').join(',')),
+                  api: api,
+                  prefijo: prefijo,
+                  pensiones: pensiones,
+                  montoPorMes: (datos['monto_pension'] as num).toDouble(),
+                  alPagar: recargar,
+                ),
+              ],
             ],
             const TituloDeBloque('Pagos del año'),
             if (pagos.isEmpty)

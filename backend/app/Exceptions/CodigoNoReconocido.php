@@ -21,6 +21,9 @@ class CodigoNoReconocido extends RuntimeException
         return new self("El código {$codigo} está repetido en alumnos y personal. Avisa a administración.");
     }
 
+    /** Es un aviso para el guardia, no una falla: no va al registro de errores. */
+    public function report(): void {}
+
     public function render(): JsonResponse
     {
         return response()->json(['message' => $this->getMessage(), 'codigo' => 'codigo_no_reconocido'], 422);

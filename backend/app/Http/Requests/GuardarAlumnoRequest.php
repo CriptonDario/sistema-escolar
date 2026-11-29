@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\Parentesco;
 use App\Models\Alumno;
 use App\Models\Apoderado;
+use App\Rules\CodigoDeCarneLibre;
 use App\Support\FotoDePersona;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -51,7 +52,7 @@ class GuardarAlumnoRequest extends FormRequest
     public static function reglasDeDatos(?Alumno $alumno): array
     {
         return [
-            'codigo' => ['required', 'string', 'max:20', 'regex:/^[A-Za-z0-9\-]+$/', Rule::unique('alumnos', 'codigo')->ignore($alumno)],
+            'codigo' => ['required', 'string', 'max:20', 'regex:/^[A-Za-z0-9\-]+$/', new CodigoDeCarneLibre($alumno)],
             'nombres' => ['required', 'string', 'max:80'],
             'apellidos' => ['required', 'string', 'max:80'],
             'dni' => ['nullable', 'string', 'max:15'],
@@ -86,7 +87,6 @@ class GuardarAlumnoRequest extends FormRequest
     public static function mensajesDeDatos(): array
     {
         return [
-            'codigo.unique' => 'Ya hay un alumno con ese código.',
             'codigo.regex' => 'El código solo puede tener letras, números y guiones.',
             'correo.unique' => 'Ese correo ya lo usa otra cuenta.',
             'apoderados.*.nombres.required_with' => 'Escribe el nombre del padre, madre o apoderado.',

@@ -133,13 +133,19 @@
         @break
 
     @case('pagos')
-        <div class="card mb-3"><div class="card-body fw-bold {{ $datos['pensiones_vencidas'] > 0 ? 'text-danger' : 'text-success' }}">
+        <div class="card mb-3"><div class="card-body fw-bold {{ $datos['pensiones_vencidas'] > 0 ? 'text-danger' : ($datos['pensiones'] === [] ? 'text-muted' : 'text-success') }}">
             @if ($datos['pensiones_vencidas'] > 0)
                 <i class="bi bi-exclamation-triangle-fill"></i> {{ $datos['pensiones_vencidas'] }} pensión(es) vencida(s)
+            @elseif ($datos['pensiones'] === [])
+                <i class="bi bi-info-circle-fill"></i> El control de pensiones empieza en {{ $datos['pensiones_desde'] }}
             @else
                 <i class="bi bi-patch-check-fill"></i> Pensiones al día
             @endif
         </div></div>
+        @if ($datos['pensiones'] !== [] && $datos['pensiones_desde'])
+            <p class="small text-muted">El control de pensiones empieza en {{ $datos['pensiones_desde'] }}.</p>
+        @endif
+        @if ($datos['pensiones'] !== [])
         <h2 class="h6 text-uppercase text-muted fw-bold">Pensiones {{ $datos['anio'] }}</h2>
         @if ($datos['pago_en_linea'] && collect($datos['pensiones'])->contains(fn ($p) => $p['estado'] !== 'pagada'))
             {{-- Pagar en línea: se marcan los meses pendientes y se va a la pasarela. --}}
@@ -170,6 +176,7 @@
                     <span class="badge {{ ['pagada' => 'bg-success', 'vencida' => 'bg-danger', 'pendiente' => 'bg-secondary'][$pension['estado']] }}">{{ $pension['nombre'] }}: {{ $pension['estado'] }}</span>
                 @endforeach
             </div></div>
+        @endif
         @endif
         <h2 class="h6 text-uppercase text-muted fw-bold">Pagos del año</h2>
         @forelse ($datos['pagos'] as $pago)

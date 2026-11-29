@@ -15,6 +15,17 @@
 @endsection
 
 @section('contenido')
+{{-- Todos los módulos a la vista: no hace falta abrir el menú para encontrarlos. --}}
+@foreach (\App\Support\MenuDelPanel::para(auth()->user()) as $titulo => $enlaces)
+    <h2 class="modulos-titulo">{{ $titulo }}</h2>
+    <div class="modulos mb-4">
+        @foreach ($enlaces as [$ruta, $patron, $icono, $texto])
+            <a href="{{ route($ruta) }}" class="modulo"><i class="bi {{ $icono }}" aria-hidden="true"></i><span>{{ $texto }}</span></a>
+        @endforeach
+    </div>
+@endforeach
+
+<h2 class="modulos-titulo">Asistencia de hoy</h2>
 <div class="row g-3 mb-4">
     <div class="col-md-4">
         <div class="card kpi-card">
@@ -49,7 +60,7 @@
                 @foreach ([
                     ['Puntuales', $alumnos['presentes'] - $alumnos['tardanzas'], 'var(--col-primario)'],
                     ['Tardanzas', $alumnos['tardanzas'], '#e8a013'],
-                    ['Ya salieron', $alumnos['salieron'], '#0d6efd'],
+                    ['Ya salieron', $alumnos['salieron'], '#64748b'],
                     ['Sin registro', $sinRegistro, '#cbd5e1'],
                 ] as [$etiqueta, $valor, $color])
                     <div class="d-flex justify-content-between align-items-center py-2 {{ $loop->last ? '' : 'border-bottom' }}">

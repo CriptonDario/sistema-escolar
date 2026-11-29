@@ -27,6 +27,23 @@
 <body>
 @yield('cuerpo')
 <script src="{{ asset('vendor/bootstrap.bundle.min.js') }}"></script>
+<script>
+// Un solo envío por formulario: con internet lento, tocar dos veces duplicaba.
+document.addEventListener('submit', function (ev) {
+    var f = ev.target;
+    if (ev.defaultPrevented || f.method !== 'post' || f.target === '_blank') { return; }
+    if (f.dataset.enviando) { ev.preventDefault(); return; }
+    f.dataset.enviando = '1';
+    setTimeout(function () { f.querySelectorAll('button[type=submit], button:not([type])').forEach(function (b) { b.disabled = true; }); }, 0);
+});
+window.addEventListener('pageshow', function (ev) {
+    if (!ev.persisted) { return; }
+    document.querySelectorAll('form[data-enviando]').forEach(function (f) {
+        delete f.dataset.enviando;
+        f.querySelectorAll('button').forEach(function (b) { b.disabled = false; });
+    });
+});
+</script>
 @stack('scripts')
 </body>
 </html>

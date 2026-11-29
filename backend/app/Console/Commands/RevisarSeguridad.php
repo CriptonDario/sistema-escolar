@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\Rol;
 use App\Models\User;
+use App\Services\Cuentas\ClaveInicial;
 use Illuminate\Console\Command;
 
 /**
@@ -30,7 +31,7 @@ class RevisarSeguridad extends Command
             ['Dirección con https (APP_URL)', str_starts_with((string) config('app.url'), 'https://'), true, 'Publica el sistema con certificado y pon APP_URL=https://…'],
             ['Cookie de sesión solo por https (SESSION_SECURE_COOKIE=true)', config('session.secure') === true, true, 'Pon SESSION_SECURE_COOKIE=true en el .env.'],
             ['Sesiones cifradas (SESSION_ENCRYPT=true)', config('session.encrypt') === true, false, 'Recomendado: SESSION_ENCRYPT=true.'],
-            ['Contraseña inicial distinta de 123456', config('colegio.clave_inicial') !== '123456', false, 'Cambia COLEGIO_CLAVE_INICIAL por una que no sea obvia y compártela solo con las familias.'],
+            ['Cada cuenta nace con su propia clave (COLEGIO_CLAVE_INICIAL vacía)', ClaveInicial::fija() === null, false, 'Deja COLEGIO_CLAVE_INICIAL vacía: con una clave compartida, quien conozca el teléfono de un apoderado puede entrar antes que él.'],
             ["Cuentas activadas (quedan {$sinActivar} con la contraseña inicial)", $sinActivar === 0, false, 'Pide que entren y creen su contraseña. Se ven en el panel, en Seguridad.'],
             ["Administradores activos: {$admins}", $admins >= 1 && $admins <= 3, false, 'Deja solo los administradores necesarios (Usuarios del sistema).'],
             ['Clave de Firebase fuera de la carpeta pública', $fcm === '' || ! str_starts_with(realpath($fcm) ?: $fcm, public_path()), true, 'Mueve el archivo JSON fuera de public/.'],

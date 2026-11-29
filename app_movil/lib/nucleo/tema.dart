@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Identidad visual: la misma del panel web (rojo institucional, tarjetas
@@ -12,6 +13,15 @@ abstract final class Marca {
   static const exito = Color(0xFF16A34A);
   static const aviso = Color(0xFFE8A013);
   static const info = Color(0xFF0D6EFD);
+
+  // Fondos de la portería: cada resultado con su color, y ninguno igual al
+  // rojo del colegio (así un error no se confunde con el diseño normal).
+  static const tardeFondo = Color(0xFFC2620A);
+  static const neutro = Color(0xFF64748B);
+  static const espera = Color(0xFF475569);
+  static const errorFondo = Color(0xFF1F2937);
+  static const errorAcento = Color(0xFFF87171);
+  static const sinConexion = Color(0xFF4338CA);
 }
 
 ThemeData temaDelColegio() {
@@ -20,7 +30,30 @@ ThemeData temaDelColegio() {
   return ThemeData(
     colorScheme: esquema,
     scaffoldBackgroundColor: Marca.fondo,
-    appBarTheme: const AppBarTheme(backgroundColor: Marca.primario, foregroundColor: Colors.white, centerTitle: false, elevation: 0),
+    // Barra superior blanca: el rojo queda para lo importante (botones,
+    // pestaña activa), y la app se ve más limpia y menos cansada.
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Colors.white,
+      foregroundColor: Marca.texto,
+      surfaceTintColor: Colors.transparent,
+      centerTitle: false,
+      elevation: 0,
+      scrolledUnderElevation: 1,
+      shadowColor: Color(0x1A000000),
+      systemOverlayStyle: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      shape: Border(bottom: BorderSide(color: Color(0xFFE8EBF2))),
+    ),
+    // Avisos flotantes: no tapan la barra de pestañas.
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      contentTextStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white),
+    ),
     cardTheme: CardThemeData(
       color: Colors.white,
       elevation: 0,

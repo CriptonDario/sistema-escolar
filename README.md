@@ -49,7 +49,8 @@ sigue funcionando sin cambios mientras este se completa.
 | Matrícula en línea: el administrador la abre, el apoderado la pide desde la app o el portal y se confirma con el pago (en secretaría o en línea con Mercado Pago) | Hecho, con pruebas; falta probar el pago en línea con una cuenta real de Mercado Pago |
 | Carné tamaño DNI con foto para alumnos, docentes y trabajadores; impresión individual y en lote | Hecho, con pruebas |
 | Pases genéricos de visitante (VIS-01, VIS-02…): se entregan al ingresar y al escanearlos se marca la salida | Hecho, con pruebas |
-| App móvil Flutter (guardia y admin, apoderado, alumno, docente) | Hecho, con pruebas; falta probarla en un teléfono y el push |
+| App móvil Flutter (guardia y admin, apoderado, alumno, docente) | Hecho, con pruebas; probada en el emulador de Android (22/11/2026). Falta un teléfono real. **Los avisos push aún no están en la app**: el servidor los envía, pero la app todavía no incluye Firebase |
+| Clave inicial propia y al azar por cuenta, con hoja para imprimirlas | Hecho, con pruebas |
 
 ---
 
@@ -73,7 +74,7 @@ Por defecto usa SQLite (`database/database.sqlite`), sin instalar nada más.
 ### Pruebas
 
 ```bash
-php artisan test        # 242 pruebas
+php artisan test        # 273 pruebas
 ./vendor/bin/pint       # estilo de código
 ```
 
@@ -205,9 +206,18 @@ los alumnos vinculados a su cuenta: con cualquier otro, la API responde 403.
 
 ### Cuentas
 
-Las cuentas de alumnos, personal y apoderados nacen con la contraseña de
-`COLEGIO_CLAVE_INICIAL` y deben cambiarla en su primer ingreso. El apoderado
-entra con su teléfono; alumnos y personal, con su correo.
+Las cuentas de alumnos, personal y apoderados nacen con una **clave inicial
+propia de cada cuenta**, al azar y fácil de leer (por ejemplo `K7M4-Q2PX`), y
+deben cambiarla en su primer ingreso. El apoderado entra con su teléfono;
+alumnos y personal, con su correo.
+
+Secretaría entrega las claves impresas: panel → Apoderados → **Imprimir claves
+por entregar** (`/claves-por-entregar`), en tiras para recortar. Cada tira
+desaparece cuando su dueño crea su contraseña. Al restablecer una cuenta, el
+panel muestra la clave nueva.
+
+Si `COLEGIO_CLAVE_INICIAL` tiene un valor, todas nacen con ese mismo (modo
+antiguo, solo para pruebas y demostraciones).
 
 ---
 
@@ -261,7 +271,7 @@ Cuentas de demostración: `porteria` / `Guardia2026` (guardia),
 
 ```bash
 flutter analyze
-flutter test                                 # 31 pruebas con un servidor simulado
+flutter test                                 # 46 pruebas con un servidor simulado
 flutter test test/contrato_test.dart --dart-define=API_REAL=http://127.0.0.1:8000/api/v1 \
   --dart-define=ADMIN_USUARIO=admin --dart-define=ADMIN_CLAVE=...   # opcional: incluye al administrador
 ```
@@ -330,10 +340,11 @@ php artisan colegio:revisar-seguridad
 Marca con "CORREGIR" lo que dejaría expuesto al colegio (modo de pruebas
 encendido, sin https, cookies sin proteger).
 
-Riesgo conocido: las cuentas nuevas nacen con la misma contraseña inicial
-(`COLEGIO_CLAVE_INICIAL`). Hasta que cada persona entra y crea la suya, quien
-conozca su usuario podría entrar antes. La pantalla de Seguridad muestra cuántas
-cuentas siguen así.
+Cada cuenta nace con su propia clave inicial al azar, así que saber el usuario
+de alguien (por ejemplo, el teléfono de un apoderado que circula en el grupo
+del aula) ya no basta para entrar a su cuenta. La clave inicial se guarda
+cifrada y se borra en cuanto la persona crea la suya. La pantalla de Seguridad
+muestra cuántas cuentas siguen sin activar.
 
 ## Lo que solo puede hacer el colegio
 

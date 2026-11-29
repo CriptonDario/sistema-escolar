@@ -184,6 +184,6 @@ void main() {
     await _abrirPagos(tester, pagoEnLinea: false);
 
     expect(find.text('Pagar en línea'), findsNothing);
-    expect(find.text('2 pensión(es) vencida(s)'), findsOneWidget);
+    expect(find.text('2 pensiones vencidas'), findsOneWidget);
   });
 }

@@ -56,6 +56,11 @@
                         </select>
                         <div class="form-text">Cómo se divide el año para registrar las notas.</div>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold" for="pensiones_desde">Control de pensiones desde</label>
+                        <input type="month" name="pensiones_desde" id="pensiones_desde" class="form-control" value="{{ old('pensiones_desde', $pensionesDesde) }}" style="max-width: 220px">
+                        <div class="form-text">Los meses anteriores sin pago no se muestran como deuda. Vacío: valor de la instalación.</div>
+                    </div>
                     <div>
                         <label class="form-label fw-bold" for="minutos_minimos_para_salida">Tiempo mínimo para registrar la salida (minutos) *</label>
                         <input type="number" name="minutos_minimos_para_salida" id="minutos_minimos_para_salida" class="form-control" min="0" max="600" required value="{{ old('minutos_minimos_para_salida', $minutosSalida) }}" style="max-width: 160px">

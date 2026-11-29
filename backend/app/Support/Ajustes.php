@@ -42,6 +42,14 @@ class Ajustes
         return substr((string) $this->obtener('hora_entrada', config('colegio.asistencia.hora_entrada')), 0, 5);
     }
 
+    /** Primer mes con control de pensiones, como "AAAA-MM"; null = sin límite. */
+    public function pensionesDesde(): ?string
+    {
+        $valor = trim((string) $this->obtener('pensiones_desde', config('colegio.pensiones_desde')));
+
+        return preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $valor) === 1 ? $valor : null;
+    }
+
     public function toleranciaMinutos(): int
     {
         return max(0, (int) $this->obtener('tolerancia_minutos', config('colegio.asistencia.tolerancia_minutos')));
