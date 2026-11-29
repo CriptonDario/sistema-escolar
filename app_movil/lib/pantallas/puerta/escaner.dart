@@ -31,7 +31,7 @@ class PantallaEscanerState extends State<PantallaEscaner> {
   final _codigo = TextEditingController();
   // Sin cámara (pruebas) tampoco suena: no hay audio ni vibrador ahí.
   late final _avisos = AvisosDePuerta(activo: widget.conCamara);
-  late final MobileScannerController? _camara = widget.conCamara ? MobileScannerController() : null;
+  late final MobileScannerController? _camara = widget.conCamara ? MobileScannerController(formats: const [BarcodeFormat.qrCode]) : null;
   bool _linterna = false;
   Map<String, dynamic>? _resultado;
   String? _error;
@@ -43,10 +43,18 @@ class PantallaEscanerState extends State<PantallaEscaner> {
   void initState() {
     super.initState();
     widget.cola.activar();
+    widget.cola.addListener(_alCambiarLaCola);
+  }
+
+  /// Cuando lo guardado sin internet ya se envió, el aviso deja de decir que falta.
+  void _alCambiarLaCola() {
+    if (!mounted || _resultado?['evento'] != 'sin_conexion' || widget.cola.pendientes.isNotEmpty || widget.cola.enviando) return;
+    setState(() => _resultado = null);
   }
 
   @override
   void dispose() {
+    widget.cola.removeListener(_alCambiarLaCola);
     _codigo.dispose();
     _camara?.dispose();
     _avisos.cerrar();
@@ -100,6 +108,8 @@ class PantallaEscanerState extends State<PantallaEscaner> {
   }
 
   void _enviarAMano() {
+    // Con un envío en camino, lo escrito se conserva para el siguiente toque.
+    if (_enVuelo) return;
     marcar(_codigo.text, aMano: true);
     _codigo.clear();
   }
@@ -179,6 +189,7 @@ class _Camara extends StatelessWidget {
             color: Colors.black,
             child: MobileScanner(
               controller: controlador,
+              errorBuilder: (context, error) => const _CamaraConFalla(),
               onDetect: (captura) {
                 final valor = captura.barcodes.isEmpty ? null : captura.barcodes.first.rawValue;
                 if (valor != null) alLeer(valor);
@@ -243,6 +254,29 @@ class _SinCamara extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Center(
       child: Text('Escribe el código del carné abajo.', style: TextStyle(color: Marca.textoSuave)),
+    );
+  }
+}
+
+/// Cuando no hay cámara o no se dio permiso: se puede seguir marcando a mano.
+class _CamaraConFalla extends StatelessWidget {
+  const _CamaraConFalla();
+
+  @override
+  Widget build(BuildContext context) {
+    return const ColoredBox(
+      color: Colors.black,
+      child: Align(
+        alignment: Alignment(0, -0.85),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 56),
+          child: Text(
+            'No se pudo abrir la cámara. Revisa el permiso o escribe el código abajo.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ),
     );
   }
 }

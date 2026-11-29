@@ -36,11 +36,11 @@
     <div class="d-md-none w-100">
         <nav class="navbar navbar-dark bg-dark shadow p-3">
             <div class="container-fluid p-0">
-                <button class="btn border-0 text-white" type="button" data-bs-toggle="offcanvas" data-bs-target="#menu-movil" aria-label="Abrir menú">
-                    <i class="bi bi-list fs-1"></i>
+                <button class="btn border-0 text-white" type="button" data-bs-toggle="offcanvas" data-bs-target="#menu-movil" aria-controls="menu-movil">
+                    <i class="bi bi-list fs-2 align-middle" aria-hidden="true"></i> <span class="fw-bold align-middle">Menú</span>
                 </button>
                 <span class="navbar-brand m-0 fw-bold text-white"><i class="bi bi-mortarboard-fill text-warning"></i> {{ $marca->nombre }}</span>
-                <span style="width: 3rem"></span>
+                <a href="{{ route('panel') }}" class="btn border-0 text-white" aria-label="Ir al inicio"><i class="bi bi-house-door fs-3"></i></a>
             </div>
         </nav>
     </div>

@@ -80,6 +80,18 @@ class PagoController extends Controller
             $datos['mes'] = null;
         }
 
+        // El mismo pago, dos veces en un minuto, es un doble toque.
+        $repetido = Pago::query()->vigentes()->where([
+            'alumno_id' => $datos['alumno_id'], 'concepto_id' => $concepto->id, 'anio' => $datos['anio'],
+            'monto' => $datos['monto'], 'registrado_por' => $request->user()->id,
+        ])->where('created_at', '>=', now()->subMinute())
+            ->when($datos['mes'] === null, fn ($q) => $q->whereNull('mes'), fn ($q) => $q->where('mes', $datos['mes']))
+            ->exists();
+
+        if ($repetido) {
+            return back()->withInput()->withErrors(['monto' => 'Ese pago se acaba de registrar. Si es otro igual, espera un minuto.']);
+        }
+
         $pago = Pago::query()->create($datos + ['registrado_por' => $request->user()->id]);
         $pago->load(['alumno', 'concepto']);
 

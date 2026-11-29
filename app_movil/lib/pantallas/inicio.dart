@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../nucleo/perfil.dart';
 import '../nucleo/sesion.dart';
 import '../nucleo/tema.dart';
 import 'cambiar_clave.dart';
@@ -112,27 +111,6 @@ class _PantallaInicioState extends State<PantallaInicio> {
               onDestinationSelected: _ir,
               destinations: [for (final s in secciones) NavigationDestination(icon: Icon(s.icono), label: s.titulo)],
             ),
-    );
-  }
-}
-
-/// Pantalla para roles que aún no tienen funciones en la app.
-class PantallaSinFunciones extends StatelessWidget {
-  const PantallaSinFunciones({super.key, required this.rol});
-
-  final Rol rol;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Text(
-          'La cuenta de ${rol.etiqueta.toLowerCase()} se usa desde el panel web del colegio.',
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: Marca.textoSuave, fontSize: 15),
-        ),
-      ),
     );
   }
 }

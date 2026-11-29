@@ -124,6 +124,43 @@ class AdministracionFinanzasTest extends TestCase
         $this->getJson('/api/v1/hijos/'.Alumno::factory()->create()->id.'/pagos')->assertForbidden();
     }
 
+    public function test_los_meses_anteriores_al_inicio_del_control_no_son_deuda(): void
+    {
+        $pension = ConceptoPago::query()->create(['nombre' => 'Pensión', 'tipo' => 'pension', 'monto' => 350]);
+        app(\App\Support\Ajustes::class)->guardar('pensiones_desde', '2027-03');
+        $panel = "/alumnos/{$this->ana->id}/estado-de-cuenta";
+
+        // 2026 sin pagos: ni deudas ni un "al día" que nadie comprobó.
+        $this->get($panel)->assertOk()->assertSee('empieza en marzo de 2027')->assertDontSee('vencida(s)')->assertDontSee('Al día');
+
+        // Un pago de antes sí se muestra.
+        $this->pagar($pension, ['mes' => 4])->assertSessionHasNoErrors();
+        $this->get($panel)->assertOk()->assertSee('Abril')->assertSee('control desde marzo de 2027');
+
+        Sanctum::actingAs($this->apoderado->user);
+        $ver = fn () => $this->getJson("/api/v1/hijos/{$this->ana->id}/pagos")->assertOk();
+        $ver()->assertJsonPath('pensiones_vencidas', 0)->assertJsonCount(1, 'pensiones')
+            ->assertJsonPath('pensiones.0.estado', 'pagada')->assertJsonPath('pensiones_desde', 'marzo de 2027');
+
+        // Empezado el control, marzo vence recién en abril.
+        $this->travelTo('2027-03-31 10:00:00');
+        $ver()->assertJsonPath('pensiones_vencidas', 0)->assertJsonCount(10, 'pensiones')->assertJsonPath('pensiones_desde', null);
+        $this->travelTo('2027-05-02 10:00:00');
+        $ver()->assertJsonPath('pensiones_vencidas', 2)->assertJsonPath('pensiones.0.estado', 'vencida');
+    }
+
+    public function test_el_inicio_del_control_puede_venir_de_la_instalacion_y_un_valor_malo_se_ignora(): void
+    {
+        $ajustes = app(\App\Support\Ajustes::class);
+        $this->assertNull($ajustes->pensionesDesde());
+
+        config(['colegio.pensiones_desde' => '2027-03']);
+        $this->assertSame('2027-03', $ajustes->pensionesDesde());
+
+        $ajustes->guardar('pensiones_desde', 'marzo');
+        $this->assertNull($ajustes->pensionesDesde());
+    }
+
     public function test_gastos_con_total_y_anulacion(): void
     {
         $this->post('/gastos', ['categoria' => 'Servicios', 'descripcion' => 'Luz de mayo', 'monto' => 420.5, 'fecha' => '2026-05-10'])->assertSessionHas('ok');

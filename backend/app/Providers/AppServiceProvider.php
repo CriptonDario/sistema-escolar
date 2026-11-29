@@ -11,12 +11,17 @@ use App\Services\Push\SinPush;
 use App\Support\Ajustes;
 use App\Support\Marca;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -50,8 +55,40 @@ class AppServiceProvider extends ServiceProvider
         // Nombre, logo y color del colegio, disponibles en todas las pantallas.
         View::composer('*', fn ($vista) => $vista->with('marca', $this->app->make(Marca::class)));
 
+        // MySQL busca sin distinguir tildes ni mayúsculas; SQLite no. Se iguala
+        // para que "perez" encuentre a "Pérez" también en desarrollo y en la demo.
+        $igualarBusqueda = function (Connection $conexion): void {
+            if ($conexion->getDriverName() === 'sqlite') {
+                $conexion->getPdo()->sqliteCreateFunction('like', self::parecido(...), 2);
+            }
+        };
+        // Las que ya se abrieron al arrancar, y las que se abran después.
+        array_map($igualarBusqueda, DB::getConnections());
+        Event::listen(fn (ConnectionEstablished $evento) => $igualarBusqueda($evento->connection));
+
         // Fuera de producción, los descuidos de Eloquent (consultas N+1,
         // atributos inexistentes) fallan en vez de pasar en silencio.
         Model::shouldBeStrict(! $this->app->isProduction());
+    }
+
+    /** LIKE de SQLite sin tildes ni mayúsculas, con "\" como escape (igual que MySQL). */
+    private static function parecido(?string $patron, ?string $valor): ?int
+    {
+        if ($patron === null || $valor === null) {
+            return null;
+        }
+
+        $regla = '';
+        $letras = mb_str_split(mb_strtolower(Str::ascii($patron)));
+        for ($i = 0; $i < count($letras); $i++) {
+            $regla .= match (true) {
+                $letras[$i] === '\\' && isset($letras[$i + 1]) => preg_quote($letras[++$i], '/'),
+                $letras[$i] === '%' => '.*',
+                $letras[$i] === '_' => '.',
+                default => preg_quote($letras[$i], '/'),
+            };
+        }
+
+        return preg_match('/^'.$regla.'$/su', mb_strtolower(Str::ascii($valor)));
     }
 }

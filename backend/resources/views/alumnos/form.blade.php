@@ -11,10 +11,6 @@
             @csrf
             @if ($alumno->exists) @method('PUT') @endif
 
-            @if ($errors->any())
-                <div class="alert alert-danger py-2">{{ $errors->first() }}</div>
-            @endif
-
             @include('partials.foto', ['persona' => $alumno, 'ruta' => $alumno->exists ? route('alumnos.foto', $alumno) : null])
 
             <div class="row g-3">

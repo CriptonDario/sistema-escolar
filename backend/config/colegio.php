@@ -29,6 +29,11 @@ return [
     // Quien entra con ella está obligado a cambiarla antes de usar el sistema.
     'clave_inicial' => env('COLEGIO_CLAVE_INICIAL'),
 
+    // Primer mes (AAAA-MM) desde el que se lleva el control de pensiones en este
+    // sistema. Los meses anteriores sin pago no se marcan como vencidos: se
+    // cobraron en otro sitio y aquí no hay registro. Vacío = sin límite.
+    'pensiones_desde' => env('COLEGIO_PENSIONES_DESDE'),
+
     // Días que dura una sesión de la app antes de pedir login de nuevo.
     'dias_sesion_app' => (int) env('COLEGIO_DIAS_SESION_APP', 90),
 

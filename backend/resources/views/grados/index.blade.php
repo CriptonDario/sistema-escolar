@@ -74,7 +74,7 @@
                                                 </form>
                                                 @if ($seccion->alumnos_count === 0)
                                                     <form action="{{ route('secciones.destroy', $seccion) }}" method="POST" class="d-inline"
-                                                          onsubmit="return confirm('¿Eliminar la sección {{ $seccion->nombre }}? No tiene alumnos.')">
+                                                          onsubmit="return confirm({{ Js::from("¿Eliminar la sección {$seccion->nombre}? No tiene alumnos.") }})">
                                                         @csrf @method('DELETE')
                                                         <button type="submit" class="btn btn-sm p-0 px-1 border-0 text-danger" title="Eliminar sección"><i class="bi bi-trash"></i></button>
                                                     </form>
@@ -89,7 +89,7 @@
                                         </form>
                                         @if ($grado->secciones->sum('alumnos_count') === 0)
                                             <form action="{{ route('grados.destroy', $grado) }}" method="POST" class="d-inline"
-                                                  onsubmit="return confirm('¿Eliminar el grado {{ $grado->nombre }} con sus secciones?')">
+                                                  onsubmit="return confirm({{ Js::from("¿Eliminar el grado {$grado->nombre} con sus secciones?") }})">
                                                 @csrf @method('DELETE')
                                                 <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar grado"><i class="bi bi-trash"></i></button>
                                             </form>

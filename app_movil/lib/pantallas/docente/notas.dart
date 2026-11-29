@@ -43,7 +43,21 @@ class _PantallaNotasDelAulaState extends State<PantallaNotasDelAula> {
     return datos;
   }
 
+  /// Los avisos salen encima del botón de guardar, sin taparlo.
+  void _avisar(String texto, {bool error = false}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(texto),
+          backgroundColor: error ? Marca.errorFondo : Colors.green.shade800,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+        ),
+      );
+  }
+
   Future<void> _guardar() async {
+    FocusScope.of(context).unfocus();
     setState(() => _guardando = true);
     try {
       await widget.api.post(_ruta, {
@@ -52,9 +66,9 @@ class _PantallaNotasDelAulaState extends State<PantallaNotasDelAula> {
         // Vacío borra la nota; el servidor valida la escala.
         'notas': {for (final e in _valores.entries) '${e.key}': e.value.isEmpty ? null : e.value},
       });
-      if (mounted) mostrarExito(context, 'Notas guardadas.');
+      if (mounted) _avisar('Notas guardadas.');
     } on Object catch (error) {
-      if (mounted) mostrarError(context, error);
+      if (mounted) _avisar('$error', error: true);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -85,6 +99,7 @@ class _PantallaNotasDelAulaState extends State<PantallaNotasDelAula> {
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: SegmentedButton<int>(
+                  showSelectedIcon: false,
                   segments: [for (final p in periodos.entries) ButtonSegment(value: int.parse(p.key), label: Text(p.value as String))],
                   selected: {_periodo},
                   onSelectionChanged: (s) => setState(() => _periodo = s.first),
@@ -116,9 +131,10 @@ class _PantallaNotasDelAulaState extends State<PantallaNotasDelAula> {
                                           initialValue: _valores[id],
                                           decoration: InputDecoration(hintText: '0–${datos['nota_maxima']}', isDense: true),
                                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+                                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
                                           textAlign: TextAlign.center,
-                                          onChanged: (v) => _valores[id] = v,
+                                          // El teclado en español escribe los decimales con coma.
+                                          onChanged: (v) => _valores[id] = v.replaceAll(',', '.'),
                                         )
                                       : DropdownButtonFormField<String>(
                                           key: ValueKey('letra-$id-$_periodo'),

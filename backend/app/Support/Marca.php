@@ -9,7 +9,7 @@ namespace App\Support;
  */
 final readonly class Marca
 {
-    private const COLOR_POR_DEFECTO = '#0d6efd';
+    private const COLOR_POR_DEFECTO = '#fd0d0d';
 
     public string $color;
 

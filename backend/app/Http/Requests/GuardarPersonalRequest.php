@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\TipoPersonal;
+use App\Rules\CodigoDeCarneLibre;
 use App\Support\FotoDePersona;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -19,7 +20,7 @@ class GuardarPersonalRequest extends FormRequest
         $personal = $this->route('personal');
 
         return [
-            'codigo' => ['required', 'string', 'max:20', 'regex:/^[A-Za-z0-9\-]+$/', Rule::unique('personal', 'codigo')->ignore($personal)],
+            'codigo' => ['required', 'string', 'max:20', 'regex:/^[A-Za-z0-9\-]+$/', new CodigoDeCarneLibre($personal)],
             'nombres' => ['required', 'string', 'max:80'],
             'apellidos' => ['required', 'string', 'max:80'],
             'dni' => ['nullable', 'string', 'max:15'],
@@ -34,7 +35,6 @@ class GuardarPersonalRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'codigo.unique' => 'Ya hay un trabajador con ese código.',
             'codigo.regex' => 'El código solo puede tener letras, números y guiones.',
             'correo.unique' => 'Ese correo ya lo usa otra cuenta.',
         ] + FotoDePersona::mensajes();

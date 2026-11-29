@@ -24,8 +24,13 @@
             <div class="card-footer bg-white">
                 @if ($estado['pensiones_vencidas'] > 0)
                     <span class="text-danger fw-bold">{{ $estado['pensiones_vencidas'] }} pensión(es) vencida(s)</span>
+                @elseif ($estado['pensiones'] === [])
+                    <span class="text-muted">El control de pensiones empieza en {{ $estado['pensiones_desde'] }}</span>
                 @else
                     <span class="text-success fw-bold">Al día</span>
+                    @if ($estado['pensiones_desde'])
+                        <span class="text-muted small">· control desde {{ $estado['pensiones_desde'] }}</span>
+                    @endif
                 @endif
             </div>
         </div>

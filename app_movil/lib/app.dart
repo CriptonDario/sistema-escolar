@@ -12,6 +12,7 @@ import 'pantallas/cambiar_clave.dart';
 import 'pantallas/carne.dart';
 import 'pantallas/docente/aulas.dart';
 import 'pantallas/expediente/vistas.dart';
+import 'pantallas/gestion.dart';
 import 'pantallas/inicio.dart';
 import 'pantallas/login.dart';
 import 'pantallas/puerta/buscar.dart';
@@ -34,6 +35,10 @@ class AppColegio extends StatelessWidget {
       title: 'Rabí Olam',
       debugShowCheckedModeBanner: false,
       theme: temaDelColegio(),
+      // Calendario, botón de volver y contadores en español, sea cual sea el idioma del teléfono.
+      locale: const Locale('es'),
+      supportedLocales: const [Locale('es')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: ListenableBuilder(
         listenable: sesion,
         builder: (context, _) {
@@ -64,7 +69,21 @@ List<Seccion> seccionesPara(Sesion sesion, {bool conCamara = true}) {
   final perfil = sesion.perfil;
 
   return switch (perfil.rol) {
+    Rol.direccion => [
+      Seccion(
+        titulo: 'Gestión',
+        icono: Icons.dashboard_outlined,
+        pantalla: PantallaGestion(api: api, rol: perfil.rol),
+      ),
+    ],
     Rol.admin || Rol.guardia => [
+      // El administrador empieza viendo todos los módulos, no la cámara.
+      if (perfil.rol == Rol.admin)
+        Seccion(
+          titulo: 'Gestión',
+          icono: Icons.dashboard_outlined,
+          pantalla: PantallaGestion(api: api, rol: perfil.rol),
+        ),
       Seccion(
         titulo: 'Escanear',
         icono: Icons.qr_code_scanner,
@@ -142,13 +161,6 @@ List<Seccion> seccionesPara(Sesion sesion, {bool conCamara = true}) {
         titulo: 'Mi carné',
         icono: Icons.qr_code_2,
         pantalla: PantallaCarne(sesion: sesion, codigo: perfil.codigo),
-      ),
-    ],
-    Rol.direccion => [
-      Seccion(
-        titulo: 'Inicio',
-        icono: Icons.home_outlined,
-        pantalla: PantallaSinFunciones(rol: perfil.rol),
       ),
     ],
   };

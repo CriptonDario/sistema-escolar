@@ -77,6 +77,7 @@ class _PantallaPublicarTareaState extends State<PantallaPublicarTarea> {
               Text('${widget.aula['materia']} · ${widget.aula['aula']}', style: const TextStyle(color: Marca.textoSuave)),
               const SizedBox(height: 14),
               SegmentedButton<String>(
+                showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: 'tarea', label: Text('Tarea')),
                   ButtonSegment(value: 'examen', label: Text('Examen')),
