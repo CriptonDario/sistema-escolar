@@ -4,8 +4,10 @@
   Uso (en PowerShell):
     .\publicacion\compilar-android.ps1 -Servidor https://app.rabiolam.edu.pe
 
-  Requiere: la llave en E:\llaves\rabi-olam-app y app_movil\android\key.properties
-  (ya creados), y Flutter en E:\herramientas\flutter.
+  Requiere: app_movil\android\key.properties apuntando a la llave de firma (una sola
+  para siempre; nunca va a GitHub) y Flutter instalado. Busca Flutter, el SDK de
+  Android y Java en las carpetas de siempre de cada computadora; si no están ahí,
+  usa los que ya estén configurados.
 #>
 param(
     [Parameter(Mandatory = $true)]
@@ -31,11 +33,23 @@ try {
     throw "El servidor $Servidor no responde en /up. Publícalo primero (ver README, 'Poner en producción')."
 }
 
-$env:Path = "E:\herramientas\flutter\bin;" + $env:Path
-$env:ANDROID_HOME = 'E:\Android\Sdk'
-$env:JAVA_HOME = 'E:\Programas\Android Studio\jbr'
-$env:PUB_CACHE = 'E:\herramientas\pub-cache'
-$env:GRADLE_USER_HOME = 'E:\herramientas\gradle'
+# Herramientas: la primera carpeta que exista en esta computadora.
+function Get-PrimeraCarpeta([string[]] $carpetas) {
+    $carpetas | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+}
+$flutter = Get-PrimeraCarpeta @('E:\herramientas\flutter\bin', 'C:\src\flutter\bin')
+if ($flutter) { $env:Path = "$flutter;" + $env:Path }
+$sdk = Get-PrimeraCarpeta @('E:\Android\Sdk', "$env:LOCALAPPDATA\Android\Sdk")
+if ($sdk) { $env:ANDROID_HOME = $sdk }
+$java = Get-PrimeraCarpeta @('E:\Programas\Android Studio\jbr', 'C:\Program Files\Android\Android Studio\jbr')
+if ($java) { $env:JAVA_HOME = $java }
+if (Test-Path 'E:\herramientas') {
+    $env:PUB_CACHE = 'E:\herramientas\pub-cache'
+    $env:GRADLE_USER_HOME = 'E:\herramientas\gradle'
+}
+if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) {
+    throw 'No se encontró Flutter. Instálalo o agrega su carpeta bin al PATH.'
+}
 
 # Número de compilación según la fecha y hora (siempre crece): 26112215 = 22/11/2026 15h.
 $numero = Get-Date -Format 'yyMMddHH'
@@ -45,7 +59,8 @@ try {
     flutter test
     if ($LASTEXITCODE -ne 0) { throw 'Las pruebas fallaron: no se compila.' }
 
-    flutter build appbundle --release --build-number=$numero --dart-define=API_URL="$Servidor/api/v1"
+    # Código ofuscado; los símbolos quedan en build\simbolos para leer errores de la app publicada.
+    flutter build appbundle --release --build-number=$numero --dart-define=API_URL="$Servidor/api/v1" --obfuscate --split-debug-info=build/simbolos
     if ($LASTEXITCODE -ne 0) { throw 'La compilación falló.' }
 
     $aab = Join-Path $app 'build\app\outputs\bundle\release\app-release.aab'

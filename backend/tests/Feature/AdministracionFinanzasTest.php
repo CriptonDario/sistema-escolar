@@ -11,6 +11,7 @@ use App\Models\Pago;
 use App\Models\Producto;
 use App\Models\User;
 use App\Models\Visita;
+use App\Support\Ajustes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
@@ -127,7 +128,7 @@ class AdministracionFinanzasTest extends TestCase
     public function test_los_meses_anteriores_al_inicio_del_control_no_son_deuda(): void
     {
         $pension = ConceptoPago::query()->create(['nombre' => 'Pensión', 'tipo' => 'pension', 'monto' => 350]);
-        app(\App\Support\Ajustes::class)->guardar('pensiones_desde', '2027-03');
+        app(Ajustes::class)->guardar('pensiones_desde', '2027-03');
         $panel = "/alumnos/{$this->ana->id}/estado-de-cuenta";
 
         // 2026 sin pagos: ni deudas ni un "al día" que nadie comprobó.
@@ -151,7 +152,7 @@ class AdministracionFinanzasTest extends TestCase
 
     public function test_el_inicio_del_control_puede_venir_de_la_instalacion_y_un_valor_malo_se_ignora(): void
     {
-        $ajustes = app(\App\Support\Ajustes::class);
+        $ajustes = app(Ajustes::class);
         $this->assertNull($ajustes->pensionesDesde());
 
         config(['colegio.pensiones_desde' => '2027-03']);

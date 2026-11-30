@@ -32,7 +32,8 @@ Política de privacidad: **`https://<dirección-del-servidor>/privacidad`**
 > • Aviso cuando tu hijo entra y sale del colegio, y si llega tarde.
 > • Notas por trimestre, tareas, horario, conducta y comunicados.
 > • Carné digital de cada hijo con su código QR.
-> • Estado de pagos y matrícula en línea.
+> • Estado de cuenta y pago de pensiones en línea (tarjeta, Yape y otros medios de Mercado Pago), confirmado al momento.
+> • Matrícula en línea.
 >
 > PARA LOS ALUMNOS
 > • Tu carné con código QR para marcar en la puerta.
@@ -139,13 +140,40 @@ Ninguno se usa para publicidad ni analítica.
 
 ---
 
-## 9. Lo que falta para subir el paquete
+## 9. Compilar y subir el paquete
 
-1. **Dirección del servidor** con https (la app se compila apuntando a ella).
-2. **Llave de firma**: se crea una vez; quien la guarde debe tener una copia de respaldo.
-   Sin ella no se pueden publicar actualizaciones.
-3. Con eso: `flutter build appbundle --release --dart-define=API_URL=https://<servidor>/api/v1`
-   genera el `.aab` que se sube a Play Console.
+Antes:
+
+1. **Dirección del servidor** con https, ya funcionando (el script comprueba que responda en `/up`).
+2. **Llave de firma** y `app_movil/android/key.properties` apuntando a ella. Es **una sola llave
+   para siempre**: la primera versión que se sube fija cuál vale, y las actualizaciones firmadas
+   con otra llave se rechazan. Guardar una copia de respaldo fuera de la computadora.
+   La llave y su contraseña **nunca** van a GitHub.
+
+Compilar (en PowerShell, desde la carpeta del proyecto):
+
+```powershell
+.\publicacion\compilar-android.ps1 -Servidor https://<servidor>
+```
+
+Corre las pruebas, pone el número de versión interna según la fecha y hora (siempre crece) y deja
+el paquete en `app_movil\build\app\outputs\bundle\release\app-release.aab`.
+
+Subir: Play Console → Prueba y lanzamiento → **Prueba cerrada** (cuenta personal) o
+**Producción** → Crear versión → subir el `.aab`.
+
+- Aceptar **"Firma de apps de Google Play"** (viene activada).
+- Si pide el archivo de desofuscación, subir
+  `app_movil\build\app\outputs\mapping\release\mapping.txt`.
+- Notas de la versión: "Primera versión de la app del colegio."
+
+La revisión de Google tarda de unas horas a unos días.
+
+**Actualizaciones:** subir la versión visible en `app_movil/pubspec.yaml` si se quiere
+(`1.0.0` → `1.0.1`) y volver a ejecutar el script; el número interno ya sube solo.
+
+**Qué se puede cambiar:** identificador y nombre en `app_movil/android/publicacion.properties`
+(el identificador **no** se puede cambiar después de la primera publicación).
 
 ---
 
